@@ -3616,11 +3616,12 @@ function renderTimeline() {
   const totalW = labelColW + plotW + flameColW + 28;
 
   const rulerH = 34;
+  const calloutH = 18;
   const cpuRowH = 26;
   const thRowH = 38;
   const cpuCount = tl.cpuLanes.length;
   const thCount = tl.threadLanes.length;
-  const totalH = rulerH + cpuCount * cpuRowH + 14 + thCount * thRowH + 18;
+  const totalH = rulerH + calloutH + cpuCount * cpuRowH + 14 + thCount * thRowH + 18;
 
   svg.setAttribute('width', String(totalW));
   svg.setAttribute('height', String(totalH));
@@ -3680,7 +3681,7 @@ function renderTimeline() {
   }
 
   // CPU Core Swimlanes
-  let y = rulerH + 4;
+  let y = rulerH + calloutH;
   for (const cpuLane of tl.cpuLanes) {
     parts.push('<text x="12" y="' + (y + 17) + '" fill="var(--accent-cyan)" font-size="11" font-weight="700" class="mono">CPU 0' + cpuLane.cpu + ' (' + cpuLane.utilizationPct + '% busy)</text>');
     parts.push('<rect x="' + labelColW + '" y="' + (y + 4) + '" width="' + plotW + '" height="16" rx="2" fill="var(--bg-surface)" stroke="var(--border-dim)" />');

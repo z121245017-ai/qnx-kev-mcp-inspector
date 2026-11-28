@@ -8,6 +8,7 @@
 **Deterministic host-side kernel trace (`.kev` / `traceprinter`) analyzer, interactive multi-CPU oscillograph studio, and Model Context Protocol (MCP) server for QNX Neutrino RTOS / SDP 8.0.**
 
 - **Live Interactive Visual Studio:** [https://z121245017-ai.github.io/qnx-kev-mcp-inspector/](https://z121245017-ai.github.io/qnx-kev-mcp-inspector/)
+- **60-Second Full HD (1080p) Demo Video:** [https://z121245017-ai.github.io/qnx-kev-mcp-inspector/demo.mp4](https://z121245017-ai.github.io/qnx-kev-mcp-inspector/demo.mp4)
 - **15-Minute Hands-On QNX 8.0 Codelab:** [`docs/CODELAB.md`](docs/CODELAB.md)
 
 ---
@@ -118,11 +119,13 @@ qnx-kev-mcp-inspector/
 │   └── qnx-inspector.mjs          # CLI analyzer, .kev encoder/decoder, MCP launcher
 ├── docs/
 │   ├── index.html                 # 100% self-contained single-page Visual Studio (0 CDN deps)
+│   ├── demo.mp4                   # 60s 1080p Full HD narrated walkthrough (-15.1 LUFS)
 │   └── CODELAB.md                 # 15-minute QNX SDP 8.0 hands-on tutorial
 ├── fixtures/                      # 4 realistic QNX 8.0 .trace captures + binary .kev fixture
 ├── scripts/
 │   ├── generate-fixtures.mjs      # Deterministic nanosecond/cycle fixture builder
-│   └── build-studio.mjs           # Bundles src/ + fixtures/ into docs/index.html
+│   ├── build-studio.mjs           # Bundles src/ + fixtures/ into docs/index.html
+│   └── render-demo-video.mjs      # Headless Chrome CDP + FFmpeg 60s 1080p video renderer
 ├── src/
 │   ├── qnx-constants.mjs          # <sys/states.h>, <sys/neutrino.h>, <sys/trace.h> constants
 │   ├── kev-codec.mjs              # Lossless QNXKEV80 binary encoder/decoder + CRC32
