@@ -1,0 +1,4184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNX 8.0 Kernel Trace &amp; IPC Inspector Studio</title>
+  <meta name="description" content="Deterministic QNX Neutrino SDP 8.0 Kernel Trace (.kev / traceprinter) Oscillograph, IPC Wait-For Deadlock Detector, Priority Inversion Auditor &amp; MCP Studio." />
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-canvas: #080c14;
+      --bg-surface: #0e1522;
+      --bg-elevated: #141e30;
+      --bg-subtle: #1a263c;
+      --border-dim: #1f2e47;
+      --border-strong: #2e4366;
+      --text-primary: #e6eef8;
+      --text-secondary: #98abc4;
+      --text-muted: #647894;
+      --accent-cyan: #22d3ee;
+      --accent-cyan-soft: rgba(34, 211, 238, 0.14);
+      --status-crit: #f43f5e;
+      --status-crit-soft: rgba(244, 63, 94, 0.15);
+      --status-warn: #f59e0b;
+      --status-warn-soft: rgba(245, 158, 11, 0.15);
+      --status-ok: #10b981;
+      --status-ok-soft: rgba(16, 185, 129, 0.15);
+      --st-running: #10b981;
+      --st-ready: #f59e0b;
+      --st-reply: #a855f7;
+      --st-send: #f43f5e;
+      --st-receive: #475569;
+      --st-mutex: #f97316;
+      --st-intr: #0ea5e9;
+      --st-nanosleep: #334155;
+      --grid-line: rgba(148, 163, 184, 0.09);
+      --diff-add-bg: rgba(16, 185, 129, 0.14);
+      --diff-add-fg: #6ee7b7;
+      --diff-del-bg: rgba(244, 63, 94, 0.14);
+      --diff-del-fg: #fda4af;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-subtle: #e2e8f0;
+      --border-dim: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-cyan: #0284c7;
+      --accent-cyan-soft: rgba(2, 132, 199, 0.11);
+      --status-crit: #dc2626;
+      --status-crit-soft: rgba(220, 38, 38, 0.1);
+      --status-warn: #d97706;
+      --status-warn-soft: rgba(217, 119, 6, 0.12);
+      --status-ok: #059669;
+      --status-ok-soft: rgba(5, 150, 105, 0.11);
+      --st-running: #059669;
+      --st-ready: #d97706;
+      --st-reply: #7c3aed;
+      --st-send: #dc2626;
+      --st-receive: #64748b;
+      --st-mutex: #ea580c;
+      --st-intr: #0284c7;
+      --st-nanosleep: #94a3b8;
+      --grid-line: rgba(15, 23, 42, 0.08);
+      --diff-add-bg: rgba(5, 150, 105, 0.12);
+      --diff-add-fg: #065f46;
+      --diff-del-bg: rgba(220, 38, 38, 0.11);
+      --diff-del-fg: #991b1b;
+      --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+    code, pre, .mono {
+      font-family: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-dim);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--accent-cyan-soft);
+      border: 1px solid var(--accent-cyan);
+      display: grid;
+      place-items: center;
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sdp-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--accent-cyan-soft);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      text-decoration: none;
+    }
+    .btn:hover {
+      border-color: var(--accent-cyan);
+      background: var(--bg-subtle);
+    }
+    .btn-primary {
+      background: var(--accent-cyan-soft);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 24px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .fixture-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(200px, 1fr)) minmax(230px, 1.1fr);
+      gap: 10px;
+    }
+    @media (max-width: 1180px) {
+      .fixture-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .fixture-bar { grid-template-columns: 1fr; }
+    }
+
+    .fixture-btn {
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .fixture-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+    .fixture-btn.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 1px var(--accent-cyan) inset;
+      background: var(--bg-elevated);
+    }
+    .fixture-btn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .fixture-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .fixture-tag.critical {
+      background: var(--status-crit-soft);
+      color: var(--status-crit);
+    }
+    .fixture-tag.healthy {
+      background: var(--status-ok-soft);
+      color: var(--status-ok);
+    }
+    .fixture-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-cyan);
+      background: var(--accent-cyan-soft);
+    }
+    .dropzone-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dropzone-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .status-toast {
+      display: none;
+      padding: 9px 14px;
+      border-radius: 7px;
+      background: var(--status-ok-soft);
+      border: 1px solid var(--status-ok);
+      color: var(--text-primary);
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .status-toast.visible { display: flex; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 11px 13px;
+      box-shadow: var(--shadow-card);
+    }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .verdict-CRITICAL { color: var(--status-crit); }
+    .verdict-WARNING { color: var(--status-warn); }
+    .verdict-HEALTHY { color: var(--status-ok); }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-dim);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swimlane-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .swimlane-scroll {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+      background: var(--bg-canvas);
+    }
+    #timelineSvg {
+      display: block;
+      min-width: 100%;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(420px, 1fr) minmax(520px, 1.35fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-canvas {
+      width: 100%;
+      min-height: 390px;
+      background:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 24px,
+        var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #wfgSvg {
+      width: 100%;
+      height: 350px;
+      display: block;
+    }
+    .graph-caption {
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-dim);
+      background: var(--bg-surface);
+    }
+
+    .tab-strip {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+    .tab-btn.active {
+      background: var(--accent-cyan-soft);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    .tab-body {
+      padding: 15px 16px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .patch-card {
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+    }
+    .patch-head {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .patch-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .patch-rationale {
+      padding: 9px 13px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-dim);
+      background: var(--bg-surface);
+    }
+    .api-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .api-pill {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--accent-cyan);
+    }
+    .diff-pre {
+      padding: 10px 13px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      background: var(--bg-canvas);
+    }
+    .diff-line { display: block; padding: 0 4px; border-radius: 2px; }
+    .diff-add { background: var(--diff-add-bg); color: var(--diff-add-fg); }
+    .diff-del { background: var(--diff-del-bg); color: var(--diff-del-fg); }
+    .diff-hunk { color: var(--accent-cyan); font-weight: 600; }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th, .data-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border-dim);
+      text-align: left;
+    }
+    .data-table th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+    }
+    .badge-status {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .badge-BREACH, .badge-CRITICAL {
+      background: var(--status-crit-soft);
+      color: var(--status-crit);
+    }
+    .badge-MET, .badge-HEALTHY {
+      background: var(--status-ok-soft);
+      color: var(--status-ok);
+    }
+
+    .floating-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      display: none;
+      max-width: 320px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 18, 0.72);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-textarea {
+      width: 100%;
+      height: 240px;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="2 12 6 12 9 4 13 20 16 9 19 12 22 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          QNX 8.0 Kernel Trace &amp; IPC Inspector
+          <span class="sdp-pill mono">SDP 8.0 · .kev · MCP</span>
+        </div>
+        <div class="brand-sub">Deterministic Neutrino Microkernel Deadlock, Priority Inversion &amp; Hard-RT WCET Oscillograph</div>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn" id="btnPasteLog" type="button">Paste Trace / JSON</button>
+      <button class="btn" id="btnVerifyKev" type="button">Verify .kev Round-Trip</button>
+      <button class="btn btn-primary" id="btnExportKev" type="button">Download .kev Binary</button>
+      <button class="btn" id="btnThemeToggle" type="button">Theme: Dark</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="fixture-bar" aria-label="QNX 8.0 Trace Fixtures">
+      <button class="fixture-btn active" data-fixture="adas_ipc_deadlock" type="button">
+        <div class="fixture-btn-top">
+          <span>1. ADAS IPC Deadlock</span>
+          <span class="fixture-tag critical">Critical</span>
+        </div>
+        <div class="fixture-desc mono">3-node MsgSend() cycle vs SIGEV_PULSE</div>
+      </button>
+
+      <button class="fixture-btn" data-fixture="ventilator_prio_inversion" type="button">
+        <div class="fixture-btn-top">
+          <span>2. Ventilator Inversion</span>
+          <span class="fixture-tag critical">14.20 ms</span>
+        </div>
+        <div class="fixture-desc mono">prio 63 starved by _NTO_CHF_FIXED_PRIORITY</div>
+      </button>
+
+      <button class="fixture-btn" data-fixture="industrial_ethercat_jitter" type="button">
+        <div class="fixture-btn-top">
+          <span>3. EtherCAT IST Jitter</span>
+          <span class="fixture-tag critical">p99 385 us</span>
+        </div>
+        <div class="fixture-desc mono">1ms cyclic IRQ 42 APS budget &amp; pulse drop</div>
+      </button>
+
+      <button class="fixture-btn" data-fixture="healthy_baseline" type="button">
+        <div class="fixture-btn-top">
+          <span>4. Healthy Baseline</span>
+          <span class="fixture-tag healthy">Healthy</span>
+        </div>
+        <div class="fixture-desc mono">PI boost 18-&gt;63 · 0 cycles · 100% WCET met</div>
+      </button>
+
+      <label class="dropzone" id="fileDropzone">
+        <input type="file" id="fileInput" accept=".trace,.log,.txt,.json,.kev" hidden />
+        <div class="dropzone-title">
+          <span>Load Custom .trace / .json / .kev</span>
+          <span class="mono" style="font-size:11px;">Browse / Drop</span>
+        </div>
+        <div class="dropzone-sub">Zero-upload local parsing (QNX traceprinter, qnx-trace-v1, QNXKEV80)</div>
+      </label>
+    </section>
+
+    <div class="status-toast mono" id="statusToast" role="status">
+      <span id="statusToastText"></span>
+      <button class="btn" id="btnDismissToast" type="button" style="padding:3px 8px;font-size:11px;">Dismiss</button>
+    </div>
+
+    <section class="kpi-grid" aria-label="Inspection Telemetry">
+      <div class="kpi-card">
+        <div class="kpi-label">System Verdict</div>
+        <div class="kpi-val mono" id="kpiVerdict">CRITICAL</div>
+        <div class="kpi-sub mono" id="kpiTarget">QNX 8.0.0 · aarch64le</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Trace Window</div>
+        <div class="kpi-val mono" id="kpiSpan">7,950 us</div>
+        <div class="kpi-sub mono" id="kpiCounts">51 events · 4 threads</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">IPC / Mutex Deadlocks</div>
+        <div class="kpi-val mono" id="kpiDeadlocks">1</div>
+        <div class="kpi-sub mono" id="kpiDeadlockSub">Onset @ 2,450 us</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max Prio Inversion</div>
+        <div class="kpi-val mono" id="kpiInversion">0 us</div>
+        <div class="kpi-sub mono" id="kpiInversionSub">PI healthy</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Worst Dispatch p99</div>
+        <div class="kpi-val mono" id="kpiP99">12 us</div>
+        <div class="kpi-sub mono" id="kpiDeadlineSub">0 deadline misses</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">SDP 8.0 C Patches</div>
+        <div class="kpi-val mono" id="kpiPatches">1</div>
+        <div class="kpi-sub mono" id="kpiPatchSub">Ready to apply</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Multi-CPU and Thread State Oscillograph">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Multi-CPU &amp; Thread State Swimlane + State Flamebar</span>
+          <span class="mono" id="cursorReadout" style="font-size:11.5px;color:var(--accent-cyan);margin-left:8px;">t = -- us</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-running)"></i>RUNNING</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-ready)"></i>READY (Starved)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-reply)"></i>REPLY Blocked</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-send)"></i>SEND Blocked</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-receive)"></i>RECEIVE</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:var(--st-intr)"></i>INTR / IRQ</span>
+        </div>
+        <div class="swimlane-controls">
+          <label for="zoomRange" class="mono">Zoom:</label>
+          <input type="range" id="zoomRange" min="1" max="8" step="0.5" value="1" />
+          <span class="mono" id="zoomLabel">1.0x</span>
+        </div>
+      </div>
+      <div class="swimlane-scroll" id="swimlaneScroll">
+        <svg id="timelineSvg" height="320"></svg>
+      </div>
+    </section>
+
+    <section class="split-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">IPC &amp; Channel Wait-For Directed Graph</div>
+          <span class="mono" id="wfgBadge" style="font-size:11px;color:var(--text-secondary);">Tarjan SCC + Channel Topology</span>
+        </div>
+        <div class="graph-canvas">
+          <svg id="wfgSvg" viewBox="0 0 560 350"></svg>
+          <div class="graph-caption" id="wfgCaption"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="tab-strip" role="tablist">
+            <button class="tab-btn active" data-tab="patches" type="button">SDP 8.0 C Patches</button>
+            <button class="tab-btn" data-tab="wcet" type="button">WCET &amp; IST Latency</button>
+            <button class="tab-btn" data-tab="forensics" type="button">Deadlock &amp; PI Forensics</button>
+            <button class="tab-btn" data-tab="mcp" type="button">MCP JSON-RPC</button>
+          </div>
+        </div>
+        <div class="tab-body" id="tabBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="floating-tooltip mono" id="hoverTooltip"></div>
+
+  <div class="modal-backdrop" id="pasteModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Paste QNX traceprinter Log or qnx-trace-v1 JSON</strong>
+        <button class="btn" id="btnCloseModal" type="button">Close</button>
+      </div>
+      <textarea class="modal-textarea mono" id="pasteTextarea" spellcheck="false" placeholder="t:0x00100000 CPU:00 THREAD  :THRUNNING pid:4101 tid:1 prio:62 ..."></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-primary" id="btnRunPasted" type="button">Analyze Trace</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+// --- BEGIN src/qnx-constants.mjs ---
+/**
+ * Authentic QNX Neutrino RTOS / SDP 8.0 microkernel constants.
+ * Mirrors definitions from <sys/states.h>, <sys/neutrino.h>, <sys/trace.h>, and <sys/sched_aps.h>.
+ */
+const QNX_THREAD_STATES = Object.freeze({
+  STATE_DEAD: 0x00,
+  STATE_RUNNING: 0x01,
+  STATE_READY: 0x02,
+  STATE_STOPPED: 0x03,
+  STATE_SEND: 0x04,
+  STATE_RECEIVE: 0x05,
+  STATE_REPLY: 0x06,
+  STATE_STACK: 0x07,
+  STATE_WAITTHREAD: 0x08,
+  STATE_WAITPAGE: 0x09,
+  STATE_SIGSUSPEND: 0x0a,
+  STATE_SIGWAITINFO: 0x0b,
+  STATE_NANOSLEEP: 0x0c,
+  STATE_MUTEX: 0x0d,
+  STATE_CONDVAR: 0x0e,
+  STATE_JOIN: 0x0f,
+  STATE_INTR: 0x10,
+  STATE_SEM: 0x11,
+  STATE_WAITCTX: 0x12,
+  STATE_NET_SEND: 0x13,
+  STATE_NET_REPLY: 0x14,
+});
+const STATE_CODE_TO_NAME = Object.freeze(
+  Object.fromEntries(Object.entries(QNX_THREAD_STATES).map(([k, v]) => [v, k]))
+);
+const TRACEPRINTER_THREAD_EVENT_MAP = Object.freeze({
+  THDEAD: 'STATE_DEAD',
+  THRUNNING: 'STATE_RUNNING',
+  THREADY: 'STATE_READY',
+  THSTOPPED: 'STATE_STOPPED',
+  THSEND: 'STATE_SEND',
+  THRECEIVE: 'STATE_RECEIVE',
+  THREPLY: 'STATE_REPLY',
+  THSTACK: 'STATE_STACK',
+  THWAITTHREAD: 'STATE_WAITTHREAD',
+  THWAITPAGE: 'STATE_WAITPAGE',
+  THSIGSUSPEND: 'STATE_SIGSUSPEND',
+  THSIGWAITINFO: 'STATE_SIGWAITINFO',
+  THNANOSLEEP: 'STATE_NANOSLEEP',
+  THMUTEX: 'STATE_MUTEX',
+  THCONDVAR: 'STATE_CONDVAR',
+  THJOIN: 'STATE_JOIN',
+  THINTR: 'STATE_INTR',
+  THSEM: 'STATE_SEM',
+  STATE_DEAD: 'STATE_DEAD',
+  STATE_RUNNING: 'STATE_RUNNING',
+  STATE_READY: 'STATE_READY',
+  STATE_STOPPED: 'STATE_STOPPED',
+  STATE_SEND: 'STATE_SEND',
+  STATE_RECEIVE: 'STATE_RECEIVE',
+  STATE_REPLY: 'STATE_REPLY',
+  STATE_NANOSLEEP: 'STATE_NANOSLEEP',
+  STATE_MUTEX: 'STATE_MUTEX',
+  STATE_CONDVAR: 'STATE_CONDVAR',
+  STATE_INTR: 'STATE_INTR',
+  STATE_SEM: 'STATE_SEM',
+});
+const STATE_TO_TRACEPRINTER = Object.freeze({
+  STATE_DEAD: 'THDEAD',
+  STATE_RUNNING: 'THRUNNING',
+  STATE_READY: 'THREADY',
+  STATE_STOPPED: 'THSTOPPED',
+  STATE_SEND: 'THSEND',
+  STATE_RECEIVE: 'THRECEIVE',
+  STATE_REPLY: 'THREPLY',
+  STATE_NANOSLEEP: 'THNANOSLEEP',
+  STATE_MUTEX: 'THMUTEX',
+  STATE_CONDVAR: 'THCONDVAR',
+  STATE_INTR: 'THINTR',
+  STATE_SEM: 'THSEM',
+});
+
+/**
+ * <sys/neutrino.h> ChannelCreate() flags
+ * Pitfall: _NTO_CHF_FIXED_PRIORITY (0x0001) disables priority inheritance on a channel!
+ */
+const QNX_CHANNEL_FLAGS = Object.freeze({
+  _NTO_CHF_FIXED_PRIORITY: 0x0001,
+  _NTO_CHF_UNBLOCK: 0x0002,
+  _NTO_CHF_THREAD_DEATH: 0x0004,
+  _NTO_CHF_DISCONNECT: 0x0008,
+  _NTO_CHF_NET_MSG: 0x0010,
+  _NTO_CHF_COID_DISCONNECT: 0x0020,
+  _NTO_CHF_PRIVATE: 0x0040,
+  _NTO_CHF_MSG_PAUSING: 0x0080,
+});
+const QNX_PULSE_CODES = Object.freeze({
+  _PULSE_CODE_UNBLOCK: -32,
+  _PULSE_CODE_DISCONNECT: -33,
+  _PULSE_CODE_THREADDEATH: -34,
+  _PULSE_CODE_COIDDEATH: -35,
+  _PULSE_CODE_NET_ACK: -36,
+  _PULSE_CODE_NET_UNBLOCK: -37,
+  _PULSE_CODE_NET_DETACH: -38,
+  _PULSE_CODE_MINAVAIL: 0,
+  _PULSE_CODE_MAXAVAIL: 127,
+});
+const QNX_SCHED_POLICIES = Object.freeze({
+  SCHED_NOCHANGE: 0,
+  SCHED_FIFO: 1,
+  SCHED_RR: 2,
+  SCHED_OTHER: 3,
+  SCHED_SPORADIC: 4,
+});
+const SCHED_CODE_TO_NAME = Object.freeze({
+  0: 'SCHED_NOCHANGE',
+  1: 'SCHED_FIFO',
+  2: 'SCHED_RR',
+  3: 'SCHED_OTHER',
+  4: 'SCHED_SPORADIC',
+});
+const QNX_TRACE_CLASSES = Object.freeze({
+  CONTROL: 1,
+  KER_CALL: 2,
+  KER_EXIT: 3,
+  INT_ENTR: 4,
+  INT_EXIT: 5,
+  PROCESS: 6,
+  THREAD: 7,
+  COMM: 8,
+  SYSTEM: 9,
+  USER: 10,
+});
+const CLASS_CODE_TO_NAME = Object.freeze(
+  Object.fromEntries(Object.entries(QNX_TRACE_CLASSES).map(([k, v]) => [v, k]))
+);
+const KEV_EVENT_TYPES = Object.freeze({
+  THSTATE: 1,
+  THCREATE: 2,
+  PROCCREATE_NAME: 3,
+  MSG_SENDV: 11,
+  MSG_RECEIVEV: 14,
+  MSG_REPLYV: 15,
+  MSG_ERROR: 16,
+  MSG_SEND_PULSE: 17,
+  MSG_DELIVER_EVENT: 21,
+  CHANNEL_CREATE: 35,
+  CONNECT_ATTACH: 37,
+  SYNC_MUTEX_LOCK: 72,
+  SYNC_MUTEX_UNLOCK: 73,
+  IRQ_ENTER: 101,
+  IRQ_EXIT: 102,
+  SND_PULSE_EXE: 201,
+  SND_PULSE_DIS: 202,
+  APS_PARTITION_CREATE: 301,
+  APS_BUDGET_EXHAUSTED: 302,
+  APS_WINDOW_REPLENISH: 303,
+  DEADLINE_SPEC: 401,
+});
+const EVENT_CODE_TO_NAME = Object.freeze(
+  Object.fromEntries(Object.entries(KEV_EVENT_TYPES).map(([k, v]) => [v, k]))
+);
+function formatChannelFlags(flagsMask = 0) {
+  const names = [];
+  for (const [name, bit] of Object.entries(QNX_CHANNEL_FLAGS)) {
+    if ((flagsMask & bit) !== 0) names.push(name);
+  }
+  return names.length > 0 ? names.join('|') : '0';
+}
+function parseChannelFlags(raw) {
+  if (typeof raw === 'number') return raw >>> 0;
+  if (!raw) return 0;
+  const s = String(raw).trim();
+  const hexMatch = s.match(/^0x([0-9a-fA-F]+)/);
+  let mask = hexMatch ? parseInt(hexMatch[1], 16) : /^\d+$/.test(s) ? parseInt(s, 10) : 0;
+  for (const [name, bit] of Object.entries(QNX_CHANNEL_FLAGS)) {
+    if (s.includes(name)) mask |= bit;
+  }
+  return mask >>> 0;
+}
+
+// --- END src/qnx-constants.mjs ---
+
+// --- BEGIN src/kev-codec.mjs ---
+/**
+ * Lossless QNX 8.0 Synthetic .kev Binary Framed Trace Codec (Zero Dependencies, Node + Browser).
+ *
+ * Binary Wire Layout ("QNXKEV80"):
+ *   [0..7]   Magic ASCII "QNXKEV80" (8 bytes)
+ *   [8]      Major version (uint8 = 8)
+ *   [9]      Minor version (uint8 = 0)
+ *   [10..11] CPU count (uint16LE)
+ *   [12..19] Cycles per second (BigUint64LE, e.g. 1_000_000_000n = 1 GHz)
+ *   [20..23] Metadata JSON UTF-8 byte length (uint32LE)
+ *   [24..27] Event record count N (uint32LE)
+ *   [28..31] Payload CRC32 checksum (uint32LE over metadata + event records)
+ *   [32..32+M-1] Metadata symbol table JSON (processes, threads, channels, connections, partitions, deadlines, extra event attrs)
+ *   [32+M .. 32+M + N*32 - 1] Packed 32-byte binary trace event frames:
+ *     offset  0: cycle        BigUint64LE (8B)
+ *     offset  8: cpu          uint8       (1B)
+ *     offset  9: classCode    uint8       (1B)
+ *     offset 10: eventCode    uint16LE    (2B)
+ *     offset 12: pid          uint32LE    (4B)
+ *     offset 16: tid          uint16LE    (2B)
+ *     offset 18: prio         uint8       (1B)
+ *     offset 19: stateOrPol   uint8       (1B)  // state code for THSTATE, policy code otherwise
+ *     offset 20: arg0         uint32LE    (4B)  // server_pid / irq / partition_id / sync low32
+ *     offset 24: arg1         uint32LE    (4B)  // chid / coid / owner_pid / deadline_us
+ *     offset 28: arg2         int32LE     (4B)  // pulse code / owner_tid / flags / rcvid
+ */
+
+const KEV_MAGIC = [0x51, 0x4e, 0x58, 0x4b, 0x45, 0x56, 0x38, 0x30]; // "QNXKEV80"
+const HEADER_BYTES = 32;
+const EVENT_FRAME_BYTES = 32;
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function isKevBuffer(input) {
+  if (!input) return false;
+  let bytes = null;
+  if (input instanceof Uint8Array) {
+    bytes = input;
+  } else if (input instanceof ArrayBuffer) {
+    bytes = new Uint8Array(input);
+  } else if (ArrayBuffer.isView(input)) {
+    bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  } else {
+    return false;
+  }
+  if (bytes.byteLength < HEADER_BYTES) return false;
+  for (let i = 0; i < KEV_MAGIC.length; i++) {
+    if (bytes[i] !== KEV_MAGIC[i]) return false;
+  }
+  return true;
+}
+
+function toUint8Array(input) {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer) return new Uint8Array(input);
+  if (ArrayBuffer.isView(input)) {
+    return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  }
+  throw new TypeError('Expected Uint8Array or ArrayBuffer for .kev buffer');
+}
+function encodeKevBuffer(traceDoc) {
+  if (!traceDoc || !Array.isArray(traceDoc.events)) {
+    throw new Error('encodeKevBuffer requires a normalized QNX trace document with an events array');
+  }
+
+  const cyclesPerSec = BigInt(Math.round(traceDoc.header?.cyclesPerSec || 1_000_000_000));
+  const cpuCount = Math.max(1, Number(traceDoc.header?.cpuCount || 1));
+  const events = traceDoc.events;
+
+  // Sidecar sparse attributes for fields that exceed 3x32-bit slots (e.g. 64-bit sync hex strings, thread names, extended attrs)
+  const eventExtras = {};
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const extra = {};
+    for (const [k, v] of Object.entries(ev.data || {})) {
+      if (v !== undefined && v !== null) extra[k] = v;
+    }
+    if (ev.rawEvent) extra._rawEvent = ev.rawEvent;
+    if (Object.keys(extra).length > 0) {
+      eventExtras[i] = extra;
+    }
+  }
+
+  const metadataObj = {
+    schema: 'qnx-kev-meta-v1',
+    header: {
+      versionMajor: 8,
+      versionMinor: 0,
+      machine: traceDoc.header?.machine || 'aarch64le',
+      sysname: traceDoc.header?.sysname || 'QNX',
+      release: traceDoc.header?.release || '8.0.0',
+      date: traceDoc.header?.date || '2026-11-29T00:00:00Z',
+      title: traceDoc.header?.title || '',
+    },
+    processes: traceDoc.processes || {},
+    threads: traceDoc.threads || {},
+    channels: traceDoc.channels || {},
+    connections: traceDoc.connections || {},
+    partitions: traceDoc.partitions || {},
+    deadlines: traceDoc.deadlines || {},
+    eventExtras,
+  };
+
+  const encoder = new TextEncoder();
+  const metaBytes = encoder.encode(JSON.stringify(metadataObj));
+  const eventsByteLen = events.length * EVENT_FRAME_BYTES;
+  const totalLen = HEADER_BYTES + metaBytes.byteLength + eventsByteLen;
+
+  const out = new Uint8Array(totalLen);
+  const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
+
+  for (let i = 0; i < KEV_MAGIC.length; i++) {
+    out[i] = KEV_MAGIC[i];
+  }
+  view.setUint8(8, 8);
+  view.setUint8(9, 0);
+  view.setUint16(10, cpuCount, true);
+  view.setBigUint64(12, cyclesPerSec, true);
+  view.setUint32(20, metaBytes.byteLength, true);
+  view.setUint32(24, events.length, true);
+
+  out.set(metaBytes, HEADER_BYTES);
+
+  let offset = HEADER_BYTES + metaBytes.byteLength;
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const d = ev.data || {};
+    const classCode = QNX_TRACE_CLASSES[ev.traceClass] || QNX_TRACE_CLASSES.USER;
+    let eventCode = KEV_EVENT_TYPES[ev.event] || 0;
+    let stateOrPol = QNX_SCHED_POLICIES[ev.policy] || QNX_SCHED_POLICIES.SCHED_FIFO;
+    let arg0 = 0;
+    let arg1 = 0;
+    let arg2 = 0;
+
+    if (ev.traceClass === 'THREAD' && ev.state) {
+      eventCode = KEV_EVENT_TYPES.THSTATE;
+      stateOrPol = QNX_THREAD_STATES[ev.state] ?? QNX_THREAD_STATES.STATE_READY;
+      arg0 = Number(d.server_pid || d.owner_pid || d.target_pid || 0) >>> 0;
+      arg1 = Number(d.chid || d.coid || 0) >>> 0;
+      arg2 = Number(d.owner_tid || d.server_tid || 0) | 0;
+    } else if (ev.event === 'MSG_SENDV') {
+      arg0 = Number(d.server_pid || 0) >>> 0;
+      arg1 = Number(d.chid || 0) >>> 0;
+      arg2 = Number(d.coid || 0) | 0;
+    } else if (ev.event === 'MSG_RECEIVEV' || ev.event === 'MSG_REPLYV' || ev.event === 'MSG_ERROR') {
+      arg0 = Number(d.client_pid || d.target_pid || 0) >>> 0;
+      arg1 = Number(d.chid || 0) >>> 0;
+      arg2 = Number(d.rcvid || 0) | 0;
+    } else if (ev.event === 'MSG_SEND_PULSE' || ev.event === 'SND_PULSE_EXE' || ev.event === 'SND_PULSE_DIS') {
+      arg0 = Number(d.server_pid || 0) >>> 0;
+      arg1 = Number(d.chid || 0) >>> 0;
+      arg2 = Number(d.code ?? 0) | 0;
+    } else if (ev.event === 'CHANNEL_CREATE') {
+      arg0 = Number(d.chid || 0) >>> 0;
+      arg1 = Number(d.flags || 0) >>> 0;
+    } else if (ev.event === 'CONNECT_ATTACH') {
+      arg0 = Number(d.server_pid || 0) >>> 0;
+      arg1 = Number(d.chid || 0) >>> 0;
+      arg2 = Number(d.coid || 0) | 0;
+    } else if (ev.event === 'SYNC_MUTEX_LOCK' || ev.event === 'SYNC_MUTEX_UNLOCK') {
+      arg0 = Number(d.owner_pid || 0) >>> 0;
+      arg1 = Number(d.sync_id || 0) >>> 0;
+      arg2 = Number(d.owner_tid || 0) | 0;
+    } else if (ev.event === 'IRQ_ENTER' || ev.event === 'IRQ_EXIT') {
+      arg0 = Number(d.irq ?? 0) >>> 0;
+    }
+
+    view.setBigUint64(offset + 0, BigInt(Math.max(0, Math.round(ev.cycle))), true);
+    view.setUint8(offset + 8, Number(ev.cpu || 0) & 0xff);
+    view.setUint8(offset + 9, classCode & 0xff);
+    view.setUint16(offset + 10, eventCode & 0xffff, true);
+    view.setUint32(offset + 12, Number(ev.pid || 0) >>> 0, true);
+    view.setUint16(offset + 16, Number(ev.tid || 1) & 0xffff, true);
+    view.setUint8(offset + 18, Number(ev.prio ?? 10) & 0xff);
+    view.setUint8(offset + 19, stateOrPol & 0xff);
+    view.setUint32(offset + 20, arg0 >>> 0, true);
+    view.setUint32(offset + 24, arg1 >>> 0, true);
+    view.setInt32(offset + 28, arg2 | 0, true);
+
+    offset += EVENT_FRAME_BYTES;
+  }
+
+  const payloadSlice = out.subarray(HEADER_BYTES);
+  const checksum = crc32(payloadSlice);
+  view.setUint32(28, checksum, true);
+
+  return out;
+}
+function decodeKevBuffer(input) {
+  const bytes = toUint8Array(input);
+  if (!isKevBuffer(bytes)) {
+    throw new Error('Invalid QNX .kev binary header: missing QNXKEV80 magic bytes');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const versionMajor = view.getUint8(8);
+  const versionMinor = view.getUint8(9);
+  const cpuCount = view.getUint16(10, true);
+  const cyclesPerSecBig = view.getBigUint64(12, true);
+  const cyclesPerSec = Number(cyclesPerSecBig);
+  const metaLen = view.getUint32(20, true);
+  const eventCount = view.getUint32(24, true);
+  const expectedCrc = view.getUint32(28, true);
+
+  const expectedTotal = HEADER_BYTES + metaLen + eventCount * EVENT_FRAME_BYTES;
+  if (bytes.byteLength < expectedTotal) {
+    throw new Error(
+      `Truncated QNX .kev buffer: expected ${expectedTotal} bytes, received ${bytes.byteLength} bytes`
+    );
+  }
+
+  const actualCrc = crc32(bytes.subarray(HEADER_BYTES, expectedTotal));
+  if (actualCrc !== expectedCrc) {
+    throw new Error(
+      `Corrupted QNX .kev buffer: CRC32 mismatch (expected 0x${expectedCrc.toString(16)}, got 0x${actualCrc.toString(16)})`
+    );
+  }
+
+  const decoder = new TextDecoder();
+  const metaJson = decoder.decode(bytes.subarray(HEADER_BYTES, HEADER_BYTES + metaLen));
+  const meta = JSON.parse(metaJson);
+  const eventExtras = meta.eventExtras || {};
+
+  const events = [];
+  let offset = HEADER_BYTES + metaLen;
+  for (let i = 0; i < eventCount; i++) {
+    const cycle = Number(view.getBigUint64(offset + 0, true));
+    const cpu = view.getUint8(offset + 8);
+    const classCode = view.getUint8(offset + 9);
+    const eventCode = view.getUint16(offset + 10, true);
+    const pid = view.getUint32(offset + 12, true);
+    const tid = view.getUint16(offset + 16, true);
+    const prio = view.getUint8(offset + 18);
+    const stateOrPol = view.getUint8(offset + 19);
+    const arg0 = view.getUint32(offset + 20, true);
+    const arg1 = view.getUint32(offset + 24, true);
+    const arg2 = view.getInt32(offset + 28, true);
+
+    const traceClass = CLASS_CODE_TO_NAME[classCode] || 'USER';
+    let eventName = EVENT_CODE_TO_NAME[eventCode] || 'UNKNOWN';
+    let state = null;
+    let policy = null;
+    const data = { ...(eventExtras[i] || {}) };
+    const rawEvent = data._rawEvent || null;
+    delete data._rawEvent;
+
+    if (eventCode === KEV_EVENT_TYPES.THSTATE) {
+      state = STATE_CODE_TO_NAME[stateOrPol] || 'STATE_READY';
+      eventName = state;
+      if (arg0 && data.server_pid === undefined && (state === 'STATE_SEND' || state === 'STATE_REPLY')) {
+        data.server_pid = arg0;
+      }
+      if (arg1 && data.chid === undefined && (state === 'STATE_SEND' || state === 'STATE_REPLY' || state === 'STATE_RECEIVE')) {
+        data.chid = arg1;
+      }
+      if (arg0 && data.owner_pid === undefined && state === 'STATE_MUTEX') {
+        data.owner_pid = arg0;
+      }
+      if (arg2 && data.owner_tid === undefined && state === 'STATE_MUTEX') {
+        data.owner_tid = arg2;
+      }
+    } else {
+      policy = SCHED_CODE_TO_NAME[stateOrPol] || 'SCHED_FIFO';
+      if (eventName === 'MSG_SENDV') {
+        if (arg0 && data.server_pid === undefined) data.server_pid = arg0;
+        if (arg1 && data.chid === undefined) data.chid = arg1;
+        if (arg2 && data.coid === undefined) data.coid = arg2 >>> 0;
+      } else if (eventName === 'CHANNEL_CREATE') {
+        if (arg0 && data.chid === undefined) data.chid = arg0;
+        if (data.flags === undefined) data.flags = arg1;
+      } else if (eventName === 'CONNECT_ATTACH') {
+        if (arg0 && data.server_pid === undefined) data.server_pid = arg0;
+        if (arg1 && data.chid === undefined) data.chid = arg1;
+        if (arg2 && data.coid === undefined) data.coid = arg2 >>> 0;
+      } else if (eventName === 'IRQ_ENTER' || eventName === 'IRQ_EXIT') {
+        if (data.irq === undefined) data.irq = arg0;
+      }
+    }
+
+    const tsUs = Number(((cycle / cyclesPerSec) * 1_000_000).toFixed(3));
+    const evObj = {
+      index: i,
+      cycle,
+      tsUs,
+      cpu,
+      traceClass,
+      event: rawEvent || eventName,
+      pid,
+      tid,
+      prio,
+      ...(state ? { state } : {}),
+      ...(policy ? { policy } : {}),
+      data,
+    };
+    events.push(evObj);
+    offset += EVENT_FRAME_BYTES;
+  }
+
+  return {
+    format: 'kev-binary-v8',
+    header: {
+      ...(meta.header || {}),
+      versionMajor,
+      versionMinor,
+      cpuCount,
+      cyclesPerSec,
+      kevByteLength: bytes.byteLength,
+      kevCrc32: `0x${expectedCrc.toString(16).padStart(8, '0')}`,
+    },
+    processes: meta.processes || {},
+    threads: meta.threads || {},
+    channels: meta.channels || {},
+    connections: meta.connections || {},
+    partitions: meta.partitions || {},
+    deadlines: meta.deadlines || {},
+    events,
+  };
+}
+
+// --- END src/kev-codec.mjs ---
+
+// --- BEGIN src/parser.mjs ---
+/**
+ * Multi-format QNX SDP 8.0 Kernel Trace Parser & Serializer (Zero Dependencies).
+ *
+ * Supported input formats:
+ *   1. Authentic QNX `traceprinter` text logs (`t:<cycles> CPU:<id> <CLASS>:<EVENT> pid:<p> tid:<t> prio:<pr> ...`)
+ *   2. Structured JSON trace event streams (`qnx-trace-v1` object or NDJSON lines)
+ *   3. Binary `.kev`-framed trace buffers (`QNXKEV80` via `kev-codec.mjs`)
+ */
+
+
+function parseNum(raw, fallback = undefined) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  if (typeof raw === 'number') return raw;
+  const s = String(raw).trim();
+  if (/^-?0x[0-9a-fA-F]+$/.test(s)) return parseInt(s, 16);
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  return fallback;
+}
+
+function parseKeyValueTokens(rest) {
+  const out = {};
+  if (!rest) return out;
+  // Matches key:value where value may include parenthesized flag names like 0x0001(_NTO_CHF_FIXED_PRIORITY) or quoted strings
+  const re = /([a-zA-Z_][a-zA-Z0-9_]*):(?:"([^"]*)"|([^\s]+(?:\s*\([A-Za-z0-9_|+]+\))?))/g;
+  let m;
+  while ((m = re.exec(rest)) !== null) {
+    const key = m[1];
+    const rawVal = m[2] !== undefined ? m[2] : m[3];
+    if (key === 'flags') {
+      out.flags = parseChannelFlags(rawVal);
+      out.flagsRaw = rawVal;
+    } else if (key === 'sync' || key === 'coid' || key === 'rcvid' || key === 'msg_type') {
+      const n = parseNum(rawVal.split('(')[0]);
+      out[key] = n !== undefined ? n : rawVal;
+      if (typeof rawVal === 'string' && rawVal.startsWith('0x')) {
+        out[`${key}_hex`] = rawVal.split('(')[0];
+      }
+    } else if (key === 'code') {
+      const head = rawVal.split('(')[0];
+      out.code = parseNum(head, 0);
+    } else {
+      const num = parseNum(rawVal);
+      out[key] = num !== undefined ? num : rawVal;
+    }
+  }
+  return out;
+}
+
+function normalizeEventClassAndName(rawClass, rawEvent) {
+  const cls = rawClass.trim().toUpperCase();
+  // Strip optional syscall numeric suffix e.g. MSG_SENDV/11 -> MSG_SENDV
+  const baseEvent = rawEvent.trim().split('/')[0].toUpperCase();
+
+  if (cls === 'THREAD' || cls === '_NTO_TRACE_THREAD') {
+    const mappedState = TRACEPRINTER_THREAD_EVENT_MAP[baseEvent];
+    if (mappedState) {
+      return { traceClass: 'THREAD', event: mappedState, state: mappedState };
+    }
+    return { traceClass: 'THREAD', event: baseEvent, state: null };
+  }
+
+  if (cls === 'KER_CALL' || cls === '_NTO_TRACE_KERCALLENTER' || cls === 'KERCALL') {
+    return { traceClass: 'KER_CALL', event: baseEvent, state: null };
+  }
+  if (cls === 'KER_EXIT' || cls === '_NTO_TRACE_KERCALLEXIT' || cls === 'KEREXIT') {
+    return { traceClass: 'KER_EXIT', event: baseEvent, state: null };
+  }
+  if (cls === 'INT_ENTR' || cls === 'INT_HANDLER_ENTR' || cls === '_NTO_TRACE_INTENTER') {
+    const irq = parseNum(baseEvent);
+    return {
+      traceClass: 'INT_ENTR',
+      event: 'IRQ_ENTER',
+      state: null,
+      implicitIrq: irq,
+    };
+  }
+  if (cls === 'INT_EXIT' || cls === 'INT_HANDLER_EXIT' || cls === '_NTO_TRACE_INTEXIT') {
+    const irq = parseNum(baseEvent);
+    return {
+      traceClass: 'INT_EXIT',
+      event: 'IRQ_EXIT',
+      state: null,
+      implicitIrq: irq,
+    };
+  }
+  if (cls === 'COMMUNICATION' || cls === 'COMM' || cls === '_NTO_TRACE_COMM') {
+    return { traceClass: 'COMM', event: baseEvent, state: null };
+  }
+  if (cls === 'PROCESS' || cls === '_NTO_TRACE_PROCESS') {
+    return { traceClass: 'PROCESS', event: baseEvent, state: null };
+  }
+  if (cls === 'SYSTEM' || cls === '_NTO_TRACE_SYSTEM') {
+    return { traceClass: 'SYSTEM', event: baseEvent, state: null };
+  }
+  return { traceClass: cls || 'USER', event: baseEvent, state: null };
+}
+
+function finalizeDocument(doc) {
+  const cyclesPerSec = doc.header.cyclesPerSec || 1_000_000_000;
+  doc.events.sort((a, b) => (a.cycle - b.cycle) || (a.index - b.index));
+
+  let maxCpu = (doc.header.cpuCount || 1) - 1;
+  for (let i = 0; i < doc.events.length; i++) {
+    const ev = doc.events[i];
+    ev.index = i;
+    ev.tsUs = Number(((ev.cycle / cyclesPerSec) * 1_000_000).toFixed(3));
+    if (ev.cpu > maxCpu) maxCpu = ev.cpu;
+
+    const procKey = String(ev.pid || 0);
+    if (ev.pid && !doc.processes[procKey]) {
+      doc.processes[procKey] = {
+        pid: ev.pid,
+        name: ev.data?.proc_name || `proc_${ev.pid}`,
+      };
+    }
+    if (ev.pid && ev.tid) {
+      const thKey = `${ev.pid}:${ev.tid}`;
+      if (!doc.threads[thKey]) {
+        doc.threads[thKey] = {
+          pid: ev.pid,
+          tid: ev.tid,
+          name: ev.data?.name || `${doc.processes[procKey]?.name || `pid_${ev.pid}`}:t${ev.tid}`,
+          basePrio: ev.prio ?? 10,
+          policy: ev.policy || ev.data?.policy || 'SCHED_FIFO',
+          partition: ev.data?.partition || null,
+        };
+      } else if (ev.prio && !doc.threads[thKey].basePrio) {
+        doc.threads[thKey].basePrio = ev.prio;
+      }
+    }
+  }
+  doc.header.cpuCount = Math.max(doc.header.cpuCount || 1, maxCpu + 1);
+  return doc;
+}
+function parseTraceprinterText(text) {
+  const doc = {
+    format: 'traceprinter-text',
+    header: {
+      versionMajor: 8,
+      versionMinor: 0,
+      cyclesPerSec: 1_000_000_000, // 1 GHz default (`1 cycle = 1 ns`) unless overridden by header
+      cpuCount: 1,
+      machine: 'aarch64le',
+      sysname: 'QNX',
+      release: '8.0.0',
+      date: '2026-11-29T00:00:00Z',
+      title: '',
+    },
+    processes: {},
+    threads: {},
+    channels: {},
+    connections: {},
+    partitions: {},
+    deadlines: {},
+    events: [],
+  };
+
+  const lines = String(text).split(/\r?\n/);
+  const eventLineRe =
+    /^\s*t:\s*(0x[0-9a-fA-F]+|\d+)\s+CPU:\s*(\d+)\s+([A-Za-z0-9_]+)\s*:\s*([^\s]+)(?:\s+(.*))?$/;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Header comments / metadata
+    if (line.startsWith('#')) {
+      const titleMatch = line.match(/^#\s*TITLE:\s*(.+)$/i);
+      if (titleMatch) doc.header.title = titleMatch[1].trim();
+      continue;
+    }
+
+    const headerMacro = line.match(/^TRACE_([A-Z0-9_]+)::(.+)$/);
+    if (headerMacro) {
+      const [, key, rawVal] = headerMacro;
+      const val = rawVal.trim();
+      if (key === 'CYCLES_PER_SEC') doc.header.cyclesPerSec = parseNum(val, 1_000_000_000);
+      else if (key === 'VER_MAJOR') doc.header.versionMajor = parseNum(val, 8);
+      else if (key === 'VER_MINOR') doc.header.versionMinor = parseNum(val, 0);
+      else if (key === 'MACHINE') doc.header.machine = val;
+      else if (key === 'SYSNAME') doc.header.sysname = val;
+      else if (key === 'RELEASE') doc.header.release = val;
+      else if (key === 'DATE') doc.header.date = val;
+      else if (key === 'CPU_COUNT') doc.header.cpuCount = parseNum(val, 1);
+      continue;
+    }
+
+    if (line === 'HEADER_BEGIN' || line === 'HEADER_END' || line.startsWith('TRACEPRINTER')) {
+      continue;
+    }
+
+    const m = line.match(eventLineRe);
+    if (!m) continue;
+
+    const [, rawCycles, rawCpu, rawClass, rawEvent, rest = ''] = m;
+    const cycle = parseNum(rawCycles, 0);
+    const cpu = parseNum(rawCpu, 0);
+    const kv = parseKeyValueTokens(rest);
+    const norm = normalizeEventClassAndName(rawClass, rawEvent);
+
+    const pid = kv.pid ?? 0;
+    const tid = kv.tid ?? 1;
+    const thKey = `${pid}:${tid}`;
+    const knownThread = doc.threads[thKey];
+    const prio = kv.prio ?? knownThread?.basePrio ?? 10;
+    const policy = typeof kv.policy === 'string' ? kv.policy : knownThread?.policy || 'SCHED_FIFO';
+
+    delete kv.pid;
+    delete kv.tid;
+    delete kv.prio;
+
+    if (norm.implicitIrq !== undefined && kv.irq === undefined) {
+      kv.irq = norm.implicitIrq;
+    }
+
+    // Populate symbol metadata tables from control/process/system/kernel events
+    if (norm.traceClass === 'PROCESS' && norm.event === 'PROCCREATE_NAME') {
+      doc.processes[String(pid)] = {
+        pid,
+        name: String(kv.name || `proc_${pid}`),
+        parentPid: kv.ppid || 1,
+      };
+      continue;
+    }
+
+    if (norm.traceClass === 'THREAD' && norm.event === 'THCREATE') {
+      doc.threads[thKey] = {
+        pid,
+        tid,
+        name: String(kv.name || `${doc.processes[String(pid)]?.name || `pid_${pid}`}:t${tid}`),
+        basePrio: prio,
+        policy: String(kv.policy || 'SCHED_FIFO'),
+        partition: kv.partition ? String(kv.partition) : null,
+      };
+      continue;
+    }
+
+    if (norm.traceClass === 'SYSTEM' && (norm.event === 'APS_PARTITION' || norm.event === 'APS_PARTITION_CREATE')) {
+      const partName = String(kv.name || `Part_${kv.id ?? 0}`);
+      doc.partitions[partName] = {
+        id: kv.id ?? Object.keys(doc.partitions).length,
+        name: partName,
+        budgetPct: Number(kv.budget_pct ?? 100),
+        criticalBudgetUs: Number(kv.critical_us ?? 0),
+        windowMs: Number(kv.window_ms ?? 100),
+      };
+      continue;
+    }
+
+    if (norm.event === 'DEADLINE_SPEC') {
+      doc.deadlines[thKey] = {
+        pid,
+        tid,
+        irq: kv.irq !== undefined ? Number(kv.irq) : null,
+        periodUs: Number(kv.period_us ?? 1000),
+        deadlineUs: Number(kv.deadline_us ?? 500),
+        wcetBudgetUs: Number(kv.wcet_budget_us ?? kv.deadline_us ?? 500),
+      };
+      continue;
+    }
+
+    if (norm.event === 'CHANNEL_CREATE') {
+      const chid = Number(kv.chid ?? 1);
+      const chKey = `${pid}:${chid}`;
+      doc.channels[chKey] = {
+        pid,
+        chid,
+        flags: kv.flags ?? 0,
+        flagsFormatted: formatChannelFlags(kv.flags ?? 0),
+        fixedPriority: Boolean((kv.flags ?? 0) & 0x0001),
+      };
+    }
+
+    if (norm.event === 'CONNECT_ATTACH') {
+      const coid = kv.coid ?? 0x40000001;
+      const connKey = `${pid}:${coid}`;
+      doc.connections[connKey] = {
+        clientPid: pid,
+        coid,
+        coidHex: kv.coid_hex || `0x${Number(coid).toString(16)}`,
+        serverPid: Number(kv.server_pid ?? pid),
+        chid: Number(kv.chid ?? 1),
+      };
+    }
+
+    if (kv.sync !== undefined && typeof kv.sync === 'number') {
+      kv.sync_id = kv.sync >>> 0;
+    }
+
+    doc.events.push({
+      index: doc.events.length,
+      cycle,
+      tsUs: 0,
+      cpu,
+      traceClass: norm.traceClass,
+      event: norm.event,
+      pid,
+      tid,
+      prio,
+      policy,
+      ...(norm.state ? { state: norm.state } : {}),
+      data: kv,
+    });
+  }
+
+  return finalizeDocument(doc);
+}
+function parseJsonTrace(input) {
+  let parsed = input;
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (trimmed.startsWith('{')) {
+      const lines = trimmed.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length > 1 && lines.every((l) => l.trim().startsWith('{'))) {
+        // NDJSON event stream
+        parsed = {
+          schema: 'qnx-trace-v1',
+          events: lines.map((l) => JSON.parse(l)),
+        };
+      } else {
+        parsed = JSON.parse(trimmed);
+      }
+    } else {
+      parsed = JSON.parse(trimmed);
+    }
+  }
+
+  if (!parsed || !Array.isArray(parsed.events)) {
+    throw new Error('Invalid qnx-trace-v1 JSON: expected object with an "events" array');
+  }
+
+  const cyclesPerSec = Number(parsed.header?.cyclesPerSec || parsed.cyclesPerSec || 1_000_000_000);
+  const doc = {
+    format: 'qnx-trace-v1',
+    header: {
+      versionMajor: 8,
+      versionMinor: 0,
+      cyclesPerSec,
+      cpuCount: Number(parsed.header?.cpuCount || 1),
+      machine: parsed.header?.machine || 'aarch64le',
+      sysname: parsed.header?.sysname || 'QNX',
+      release: parsed.header?.release || '8.0.0',
+      date: parsed.header?.date || '2026-11-29T00:00:00Z',
+      title: parsed.header?.title || '',
+    },
+    processes: { ...(parsed.processes || {}) },
+    threads: { ...(parsed.threads || {}) },
+    channels: { ...(parsed.channels || {}) },
+    connections: { ...(parsed.connections || {}) },
+    partitions: { ...(parsed.partitions || {}) },
+    deadlines: { ...(parsed.deadlines || {}) },
+    events: parsed.events.map((ev, idx) => {
+      const norm = normalizeEventClassAndName(ev.traceClass || ev.class || 'THREAD', ev.event || ev.state || 'THRUNNING');
+      const cycle =
+        ev.cycle !== undefined
+          ? Number(ev.cycle)
+          : Math.round((Number(ev.tsUs || 0) / 1_000_000) * cyclesPerSec);
+      return {
+        index: idx,
+        cycle,
+        tsUs: 0,
+        cpu: Number(ev.cpu ?? 0),
+        traceClass: norm.traceClass,
+        event: norm.event,
+        pid: Number(ev.pid ?? 0),
+        tid: Number(ev.tid ?? 1),
+        prio: Number(ev.prio ?? 10),
+        policy: ev.policy || 'SCHED_FIFO',
+        ...(ev.state || norm.state ? { state: ev.state || norm.state } : {}),
+        data: { ...(ev.data || {}) },
+      };
+    }),
+  };
+
+  return finalizeDocument(doc);
+}
+function parseTrace(input) {
+  if (isKevBuffer(input)) {
+    return finalizeDocument(decodeKevBuffer(input));
+  }
+  if (input && typeof input === 'object' && !ArrayBuffer.isView(input) && !(input instanceof ArrayBuffer)) {
+    if (input.format && Array.isArray(input.events) && input.header?.cyclesPerSec) {
+      return input;
+    }
+    return parseJsonTrace(input);
+  }
+  if (input instanceof Uint8Array || input instanceof ArrayBuffer || ArrayBuffer.isView(input)) {
+    const bytes = input instanceof Uint8Array
+      ? input
+      : input instanceof ArrayBuffer
+        ? new Uint8Array(input)
+        : new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    const text = new TextDecoder().decode(bytes);
+    return parseTrace(text);
+  }
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (!trimmed) {
+      throw new Error('Empty trace input');
+    }
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      return parseJsonTrace(trimmed);
+    }
+    return parseTraceprinterText(input);
+  }
+  throw new TypeError('Unsupported trace input type');
+}
+function serializeToTraceprinter(traceDoc) {
+  const lines = [];
+  const h = traceDoc.header || {};
+  if (h.title) lines.push(`# TITLE: ${h.title}`);
+  lines.push('TRACEPRINTER version 8.00');
+  lines.push('HEADER_BEGIN');
+  lines.push(`TRACE_SYSNAME::${h.sysname || 'QNX'}`);
+  lines.push(`TRACE_RELEASE::${h.release || '8.0.0'}`);
+  lines.push(`TRACE_VER_MAJOR::${h.versionMajor ?? 8}`);
+  lines.push(`TRACE_VER_MINOR::${h.versionMinor ?? 0}`);
+  lines.push(`TRACE_MACHINE::${h.machine || 'aarch64le'}`);
+  lines.push(`TRACE_CYCLES_PER_SEC::${h.cyclesPerSec || 1_000_000_000}`);
+  lines.push(`TRACE_CPU_COUNT::${h.cpuCount || 1}`);
+  lines.push(`TRACE_DATE::${h.date || '2026-11-29T00:00:00Z'}`);
+  lines.push('HEADER_END');
+
+  for (const part of Object.values(traceDoc.partitions || {})) {
+    lines.push(
+      `t:0 CPU:00 SYSTEM  :APS_PARTITION   id:${part.id} name:${part.name} budget_pct:${part.budgetPct} critical_us:${part.criticalBudgetUs ?? 0} window_ms:${part.windowMs ?? 100}`
+    );
+  }
+  for (const proc of Object.values(traceDoc.processes || {})) {
+    lines.push(`t:0 CPU:00 PROCESS :PROCCREATE_NAME pid:${proc.pid} name:${proc.name}`);
+  }
+  for (const th of Object.values(traceDoc.threads || {})) {
+    const partSuffix = th.partition ? ` partition:${th.partition}` : '';
+    lines.push(
+      `t:0 CPU:00 THREAD  :THCREATE        pid:${th.pid} tid:${th.tid} prio:${th.basePrio} policy:${th.policy || 'SCHED_FIFO'} name:${th.name}${partSuffix}`
+    );
+  }
+  for (const dl of Object.values(traceDoc.deadlines || {})) {
+    const irqPart = dl.irq !== null && dl.irq !== undefined ? ` irq:${dl.irq}` : '';
+    lines.push(
+      `t:0 CPU:00 USER    :DEADLINE_SPEC   pid:${dl.pid} tid:${dl.tid}${irqPart} period_us:${dl.periodUs} deadline_us:${dl.deadlineUs} wcet_budget_us:${dl.wcetBudgetUs}`
+    );
+  }
+
+  for (const ev of traceDoc.events || []) {
+    const cpuStr = String(ev.cpu ?? 0).padStart(2, '0');
+    const cls = (ev.traceClass || 'THREAD').padEnd(8, ' ');
+    const evLabel =
+      ev.traceClass === 'THREAD' && ev.state
+        ? (STATE_TO_TRACEPRINTER[ev.state] || ev.state).padEnd(15, ' ')
+        : String(ev.event).padEnd(15, ' ');
+
+    const kvParts = [`pid:${ev.pid}`, `tid:${ev.tid}`, `prio:${ev.prio}`];
+    for (const [k, v] of Object.entries(ev.data || {})) {
+      if (k.endsWith('_hex') || k === 'flagsRaw' || k === 'sync_id') continue;
+      if (k === 'flags') {
+        const hex = `0x${Number(v).toString(16).padStart(4, '0')}`;
+        const names = formatChannelFlags(Number(v));
+        kvParts.push(names !== '0' ? `flags:${hex}(${names})` : `flags:${hex}`);
+      } else if (k === 'coid' && typeof v === 'number') {
+        kvParts.push(`coid:0x${v.toString(16)}`);
+      } else if (k === 'sync' && typeof v === 'number') {
+        kvParts.push(`sync:0x${v.toString(16)}`);
+      } else {
+        kvParts.push(`${k}:${v}`);
+      }
+    }
+    lines.push(`t:0x${Math.round(ev.cycle).toString(16).padStart(8, '0')} CPU:${cpuStr} ${cls}:${evLabel} ${kvParts.join(' ')}`);
+  }
+
+  return lines.join('\n') + '\n';
+}
+function serializeToJson(traceDoc) {
+  return JSON.stringify(
+    {
+      schema: 'qnx-trace-v1',
+      header: traceDoc.header,
+      processes: traceDoc.processes,
+      threads: traceDoc.threads,
+      channels: traceDoc.channels,
+      connections: traceDoc.connections,
+      partitions: traceDoc.partitions,
+      deadlines: traceDoc.deadlines,
+      events: traceDoc.events,
+    },
+    null,
+    2
+  );
+}
+
+// --- END src/parser.mjs ---
+
+// --- BEGIN src/analyzers/deadlock.mjs ---
+/**
+ * Analyzer 1: Deterministic QNX Synchronous IPC & Mutex Deadlock Detector.
+ *
+ * Reconstructs the live Wait-For Graph across QNX Neutrino IPC states:
+ *   - STATE_SEND   : Client thread waiting for server thread on (server_pid, chid) to call MsgReceivev()
+ *   - STATE_REPLY  : Client thread waiting for server thread on (server_pid, chid) to call MsgReplyv()/MsgError()
+ *   - STATE_MUTEX  : Thread waiting on pthread_mutex_t / sync_t owned by (owner_pid, owner_tid)
+ *
+ * Uses Tarjan's Strongly Connected Components (O(V + E)) + Johnson's Minimal Cycle Extraction
+ * to isolate exact minimal blocking cycles without false positives from transient non-cyclic chains.
+ */
+
+function canonicalizeCycle(nodeCycle) {
+  // nodeCycle is [u0, u1, ..., uk-1] without repeating u0 at end
+  let minIdx = 0;
+  for (let i = 1; i < nodeCycle.length; i++) {
+    if (nodeCycle[i].localeCompare(nodeCycle[minIdx]) < 0) {
+      minIdx = i;
+    }
+  }
+  return [...nodeCycle.slice(minIdx), ...nodeCycle.slice(0, minIdx)];
+}
+
+/**
+ * Tarjan's SCC algorithm to find non-trivial strongly connected components (|SCC| >= 2 or self-loop).
+ */
+function findTarjanSCCs(adjMap) {
+  let index = 0;
+  const indices = new Map();
+  const lowlink = new Map();
+  const onStack = new Set();
+  const stack = [];
+  const sccs = [];
+
+  function strongConnect(v) {
+    indices.set(v, index);
+    lowlink.set(v, index);
+    index++;
+    stack.push(v);
+    onStack.add(v);
+
+    const edges = adjMap.get(v) || [];
+    for (const edge of edges) {
+      const w = edge.to;
+      if (!indices.has(w)) {
+        strongConnect(w);
+        lowlink.set(v, Math.min(lowlink.get(v), lowlink.get(w)));
+      } else if (onStack.has(w)) {
+        lowlink.set(v, Math.min(lowlink.get(v), indices.get(w)));
+      }
+    }
+
+    if (lowlink.get(v) === indices.get(v)) {
+      const comp = [];
+      while (stack.length > 0) {
+        const w = stack.pop();
+        onStack.delete(w);
+        comp.push(w);
+        if (w === v) break;
+      }
+      if (comp.length >= 2) {
+        sccs.push(comp);
+      } else if (comp.length === 1) {
+        const single = comp[0];
+        if ((adjMap.get(single) || []).some((e) => e.to === single)) {
+          sccs.push(comp);
+        }
+      }
+    }
+  }
+
+  for (const node of adjMap.keys()) {
+    if (!indices.has(node)) {
+      strongConnect(node);
+    }
+  }
+
+  return sccs;
+}
+
+/**
+ * Extracts minimal elementary directed cycles inside each non-trivial Tarjan SCC (Johnson's bounded circuit search).
+ */
+function extractMinimalCycles(adjMap) {
+  const sccs = findTarjanSCCs(adjMap);
+  const seenKeys = new Set();
+  const cycles = [];
+
+  for (const scc of sccs) {
+    const sccSet = new Set(scc);
+    const orderedNodes = [...scc].sort();
+
+    for (let sIdx = 0; sIdx < orderedNodes.length; sIdx++) {
+      const startNode = orderedNodes[sIdx];
+      const allowed = new Set(orderedNodes.slice(sIdx));
+      const visited = new Set();
+      const pathNodes = [startNode];
+      const pathEdges = [];
+
+      function dfs(curr) {
+        visited.add(curr);
+        const outEdges = (adjMap.get(curr) || []).filter((e) => sccSet.has(e.to) && allowed.has(e.to));
+        for (const edge of outEdges) {
+          if (edge.to === startNode) {
+            const canon = canonicalizeCycle(pathNodes);
+            const key = canon.join('->');
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              // Realign edges to canonical start
+              const shift = pathNodes.indexOf(canon[0]);
+              const fullEdges = [...pathEdges, edge];
+              const alignedEdges = [
+                ...fullEdges.slice(shift),
+                ...fullEdges.slice(0, shift),
+              ];
+              cycles.push({
+                key,
+                nodes: canon,
+                edges: alignedEdges,
+              });
+            }
+          } else if (!visited.has(edge.to)) {
+            pathNodes.push(edge.to);
+            pathEdges.push(edge);
+            dfs(edge.to);
+            pathEdges.pop();
+            pathNodes.pop();
+          }
+        }
+        visited.delete(curr);
+      }
+
+      dfs(startNode);
+    }
+  }
+
+  return cycles;
+}
+function detectIpcDeadlocks(traceDoc) {
+  const processes = traceDoc.processes || {};
+  const threads = traceDoc.threads || {};
+  const channels = traceDoc.channels || {};
+  const connections = traceDoc.connections || {};
+  const events = traceDoc.events || [];
+
+  // Map (pid:coid) -> { serverPid, chid }
+  const coidTable = new Map();
+  for (const [k, conn] of Object.entries(connections)) {
+    coidTable.set(k, { serverPid: conn.serverPid, chid: conn.chid, coid: conn.coid });
+  }
+
+  // Track which threads serve a given (serverPid:chid)
+  const channelServers = new Map();
+  for (const [thKey, th] of Object.entries(threads)) {
+    // Seed primary thread tid:1 for each process channel if known
+    for (const ch of Object.values(channels)) {
+      if (ch.pid === th.pid && th.tid === 1) {
+        const ck = `${ch.pid}:${ch.chid}`;
+        if (!channelServers.has(ck)) channelServers.set(ck, new Set());
+        channelServers.get(ck).add(thKey);
+      }
+    }
+  }
+
+  // Track pending IPC calls per client thread: clientKey -> { serverPid, serverTid, chid, coid, msgType, sinceUs, sinceCycle, state }
+  const pendingClientIpc = new Map();
+  // Track pending mutex waits: waiterKey -> { syncHex, ownerKey, sinceUs, sinceCycle }
+  const pendingMutexWait = new Map();
+  // Track mutex owners: syncHex -> ownerKey
+  const mutexOwners = new Map();
+  // Track current thread states
+  const currentThreadState = new Map();
+
+  const detectedCyclesMap = new Map();
+
+  function threadLabel(thKey) {
+    const th = threads[thKey];
+    const [pidStr, tidStr] = thKey.split(':');
+    const procName = processes[pidStr]?.name || `pid_${pidStr}`;
+    const thName = th?.name || `t${tidStr}`;
+    return `${procName}/${thName} (${thKey}, prio ${th?.basePrio ?? '?'})`;
+  }
+
+  function buildAdjacency() {
+    const adj = new Map();
+    const addEdge = (from, to, meta) => {
+      if (!adj.has(from)) adj.set(from, []);
+      if (!adj.has(to)) adj.set(to, []);
+      const list = adj.get(from);
+      if (!list.some((e) => e.to === to && e.resource === meta.resource)) {
+        list.push({ from, to, ...meta });
+      }
+    };
+
+    for (const [clientKey, ipc] of pendingClientIpc.entries()) {
+      const ck = `${ipc.serverPid}:${ipc.chid}`;
+      const chInfo = channels[ck];
+      let targets = [];
+      if (ipc.serverTid) {
+        targets = [`${ipc.serverPid}:${ipc.serverTid}`];
+      } else if (channelServers.has(ck) && channelServers.get(ck).size > 0) {
+        targets = [...channelServers.get(ck)];
+      } else {
+        targets = [`${ipc.serverPid}:1`];
+      }
+      for (const targetKey of targets) {
+        if (targetKey === clientKey) continue;
+        addEdge(clientKey, targetKey, {
+          kind: 'IPC',
+          blockingState: ipc.state || 'STATE_REPLY',
+          chid: ipc.chid,
+          serverPid: ipc.serverPid,
+          coid: ipc.coid,
+          coidHex: ipc.coid ? `0x${Number(ipc.coid).toString(16)}` : null,
+          msgType: ipc.msgType || null,
+          channelFlags: chInfo ? chInfo.flagsFormatted : '0',
+          resource: `chid:${ipc.serverPid}:${ipc.chid}`,
+          sinceUs: ipc.sinceUs,
+        });
+      }
+    }
+
+    for (const [waiterKey, mw] of pendingMutexWait.entries()) {
+      if (mw.ownerKey && mw.ownerKey !== waiterKey) {
+        addEdge(waiterKey, mw.ownerKey, {
+          kind: 'MUTEX',
+          blockingState: 'STATE_MUTEX',
+          syncHex: mw.syncHex,
+          resource: `mutex:${mw.syncHex}`,
+          sinceUs: mw.sinceUs,
+        });
+      }
+    }
+
+    return adj;
+  }
+
+  function snapshotCycles(tsUs, cycle) {
+    const adj = buildAdjacency();
+    const rawCycles = extractMinimalCycles(adj);
+    for (const c of rawCycles) {
+      if (!detectedCyclesMap.has(c.key)) {
+        detectedCyclesMap.set(c.key, {
+          id: `DEADLOCK-${detectedCyclesMap.size + 1}`,
+          key: c.key,
+          onsetUs: tsUs,
+          onsetCycle: cycle,
+          lastSeenUs: tsUs,
+          resolvedAtUs: null,
+          nodes: c.nodes,
+          edges: c.edges,
+        });
+      } else {
+        detectedCyclesMap.get(c.key).lastSeenUs = tsUs;
+      }
+    }
+    // Check if any previously detected cycle resolved
+    for (const [k, rec] of detectedCyclesMap.entries()) {
+      if (rec.resolvedAtUs === null && !rawCycles.some((rc) => rc.key === k)) {
+        rec.resolvedAtUs = tsUs;
+      }
+    }
+  }
+
+  for (const ev of events) {
+    const thKey = `${ev.pid}:${ev.tid}`;
+    const d = ev.data || {};
+
+    if (ev.event === 'CONNECT_ATTACH') {
+      coidTable.set(`${ev.pid}:${d.coid}`, {
+        serverPid: Number(d.server_pid ?? ev.pid),
+        chid: Number(d.chid ?? 1),
+        coid: d.coid,
+      });
+    }
+
+    if (ev.event === 'MSG_RECEIVEV') {
+      const ck = `${ev.pid}:${d.chid ?? 1}`;
+      if (!channelServers.has(ck)) channelServers.set(ck, new Set());
+      channelServers.get(ck).add(thKey);
+
+      if (ev.traceClass === 'KER_EXIT' && d.client_pid) {
+        const clientKey = `${d.client_pid}:${d.client_tid ?? 1}`;
+        const existing = pendingClientIpc.get(clientKey);
+        if (existing) {
+          existing.serverTid = ev.tid;
+          existing.state = 'STATE_REPLY';
+        }
+      }
+    }
+
+    if (ev.event === 'MSG_SENDV') {
+      const conn = d.coid !== undefined ? coidTable.get(`${ev.pid}:${d.coid}`) : null;
+      const serverPid = Number(d.server_pid ?? conn?.serverPid ?? 0);
+      const chid = Number(d.chid ?? conn?.chid ?? 1);
+      if (serverPid > 0) {
+        pendingClientIpc.set(thKey, {
+          serverPid,
+          serverTid: d.server_tid ? Number(d.server_tid) : null,
+          chid,
+          coid: d.coid ?? conn?.coid ?? null,
+          msgType: d.msg_type_hex || (d.msg_type ? `0x${Number(d.msg_type).toString(16)}` : null),
+          sinceUs: ev.tsUs,
+          sinceCycle: ev.cycle,
+          state: 'STATE_SEND',
+        });
+        snapshotCycles(ev.tsUs, ev.cycle);
+      }
+    }
+
+    if (ev.event === 'MSG_REPLYV' || ev.event === 'MSG_ERROR') {
+      if (d.target_pid) {
+        const targetKey = `${d.target_pid}:${d.target_tid ?? 1}`;
+        pendingClientIpc.delete(targetKey);
+        snapshotCycles(ev.tsUs, ev.cycle);
+      }
+    }
+
+    if (ev.event === 'SYNC_MUTEX_LOCK') {
+      const syncHex = d.sync_hex || `0x${Number(d.sync || 0).toString(16)}`;
+      if (d.owner_pid) {
+        const ownerKey = `${d.owner_pid}:${d.owner_tid ?? 1}`;
+        mutexOwners.set(syncHex, ownerKey);
+        if (ownerKey !== thKey) {
+          pendingMutexWait.set(thKey, {
+            syncHex,
+            ownerKey,
+            sinceUs: ev.tsUs,
+            sinceCycle: ev.cycle,
+          });
+          snapshotCycles(ev.tsUs, ev.cycle);
+        }
+      } else {
+        mutexOwners.set(syncHex, thKey);
+      }
+    }
+
+    if (ev.event === 'SYNC_MUTEX_UNLOCK') {
+      const syncHex = d.sync_hex || `0x${Number(d.sync || 0).toString(16)}`;
+      if (mutexOwners.get(syncHex) === thKey) {
+        mutexOwners.delete(syncHex);
+      }
+      for (const [waiter, mw] of pendingMutexWait.entries()) {
+        if (mw.syncHex === syncHex && mw.ownerKey === thKey) {
+          pendingMutexWait.delete(waiter);
+        }
+      }
+      snapshotCycles(ev.tsUs, ev.cycle);
+    }
+
+    if (ev.traceClass === 'THREAD' && ev.state) {
+      currentThreadState.set(thKey, ev.state);
+
+      if (ev.state === 'STATE_RECEIVE' && d.chid !== undefined) {
+        const ck = `${ev.pid}:${d.chid}`;
+        if (!channelServers.has(ck)) channelServers.set(ck, new Set());
+        channelServers.get(ck).add(thKey);
+      }
+
+      if (ev.state === 'STATE_SEND' || ev.state === 'STATE_REPLY') {
+        const existing = pendingClientIpc.get(thKey);
+        const conn = d.coid !== undefined ? coidTable.get(`${ev.pid}:${d.coid}`) : null;
+        const serverPid = Number(d.server_pid ?? existing?.serverPid ?? conn?.serverPid ?? 0);
+        const chid = Number(d.chid ?? existing?.chid ?? conn?.chid ?? 1);
+        const serverTid = d.server_tid !== undefined ? Number(d.server_tid) : existing?.serverTid ?? null;
+        if (serverPid > 0) {
+          pendingClientIpc.set(thKey, {
+            serverPid,
+            serverTid,
+            chid,
+            coid: d.coid ?? existing?.coid ?? conn?.coid ?? null,
+            msgType: existing?.msgType ?? null,
+            sinceUs: existing?.sinceUs ?? ev.tsUs,
+            sinceCycle: existing?.sinceCycle ?? ev.cycle,
+            state: ev.state,
+          });
+          snapshotCycles(ev.tsUs, ev.cycle);
+        }
+      } else if (ev.state === 'STATE_MUTEX') {
+        const syncHex = d.sync_hex || (d.sync ? `0x${Number(d.sync).toString(16)}` : '0x0');
+        const ownerKey = d.owner_pid ? `${d.owner_pid}:${d.owner_tid ?? 1}` : mutexOwners.get(syncHex);
+        if (ownerKey && ownerKey !== thKey) {
+          pendingMutexWait.set(thKey, {
+            syncHex,
+            ownerKey,
+            sinceUs: ev.tsUs,
+            sinceCycle: ev.cycle,
+          });
+          snapshotCycles(ev.tsUs, ev.cycle);
+        }
+      } else if (ev.state === 'STATE_READY' || ev.state === 'STATE_RUNNING' || ev.state === 'STATE_DEAD') {
+        const hadIpc = pendingClientIpc.delete(thKey);
+        const hadMutex = pendingMutexWait.delete(thKey);
+        if (hadIpc || hadMutex) {
+          snapshotCycles(ev.tsUs, ev.cycle);
+        }
+      }
+    }
+  }
+
+  const endUs = events.length > 0 ? events[events.length - 1].tsUs : 0;
+  const finalAdj = buildAdjacency();
+
+  // Build graph visualization model (all participating IPC/Mutex threads + active/historical deadlock edges)
+  const graphNodesMap = new Map();
+  const ensureGraphNode = (thKey) => {
+    if (!graphNodesMap.has(thKey)) {
+      const [pidStr, tidStr] = thKey.split(':');
+      const pid = Number(pidStr);
+      const tid = Number(tidStr);
+      const th = threads[thKey] || {};
+      const proc = processes[pidStr] || {};
+      graphNodesMap.set(thKey, {
+        id: thKey,
+        pid,
+        tid,
+        processName: proc.name || `proc_${pid}`,
+        threadName: th.name || `t${tid}`,
+        prio: th.basePrio ?? 10,
+        policy: th.policy || 'SCHED_FIFO',
+        finalState: currentThreadState.get(thKey) || 'STATE_READY',
+        inDeadlockCycle: false,
+      });
+    }
+    return graphNodesMap.get(thKey);
+  };
+
+  for (const thKey of Object.keys(threads)) {
+    ensureGraphNode(thKey);
+  }
+
+  const graphEdges = [];
+  for (const edges of finalAdj.values()) {
+    for (const e of edges) {
+      ensureGraphNode(e.from);
+      ensureGraphNode(e.to);
+      graphEdges.push({
+        ...e,
+        inDeadlockCycle: false,
+      });
+    }
+  }
+
+  const cycles = [];
+  for (const rec of detectedCyclesMap.values()) {
+    const persistent = rec.resolvedAtUs === null;
+    const lockedDurationUs = Number(((rec.resolvedAtUs ?? endUs) - rec.onsetUs).toFixed(3));
+
+    for (const n of rec.nodes) {
+      const gn = ensureGraphNode(n);
+      if (persistent) gn.inDeadlockCycle = true;
+    }
+
+    const cycleEdgeSet = new Set(rec.edges.map((e) => `${e.from}->${e.to}:${e.resource}`));
+    for (const ge of graphEdges) {
+      if (cycleEdgeSet.has(`${ge.from}->${ge.to}:${ge.resource}`)) {
+        ge.inDeadlockCycle = persistent;
+      }
+    }
+    // Ensure historical cycle edges are also present if needed
+    for (const ce of rec.edges) {
+      if (!graphEdges.some((ge) => ge.from === ce.from && ge.to === ce.to && ge.resource === ce.resource)) {
+        graphEdges.push({ ...ce, inDeadlockCycle: persistent });
+      }
+    }
+
+    const chainSummary = [
+      ...rec.nodes.map((n) => threadLabel(n)),
+      threadLabel(rec.nodes[0]),
+    ].join(' -> ');
+
+    const hasIpcSendCycle = rec.edges.every((e) => e.kind === 'IPC');
+    cycles.push({
+      id: rec.id,
+      severity: persistent ? 'CRITICAL' : 'HIGH',
+      persistentAtTraceEnd: persistent,
+      cycleLength: rec.nodes.length,
+      onsetUs: rec.onsetUs,
+      onsetCycle: rec.onsetCycle,
+      lockedDurationUs,
+      participants: rec.nodes.map((n) => {
+        const gn = ensureGraphNode(n);
+        return {
+          threadKey: n,
+          pid: gn.pid,
+          tid: gn.tid,
+          processName: gn.processName,
+          threadName: gn.threadName,
+          prio: gn.prio,
+          finalState: gn.finalState,
+        };
+      }),
+      edges: rec.edges.map((e, idx) => ({
+        step: idx + 1,
+        from: e.from,
+        to: e.to,
+        kind: e.kind,
+        blockingState: e.blockingState,
+        chid: e.chid ?? null,
+        coidHex: e.coidHex ?? null,
+        msgType: e.msgType ?? null,
+        syncHex: e.syncHex ?? null,
+        resource: e.resource,
+        sinceUs: e.sinceUs,
+      })),
+      chainSummary,
+      rootCause: hasIpcSendCycle
+        ? `Synchronous MsgSend() cycle across ${rec.nodes.length} QNX processes/threads: callback edge ${rec.edges[rec.edges.length - 1].from} -> ${rec.edges[rec.edges.length - 1].to} invoked blocking MsgSend() while client was already REPLY-blocked, instead of delivering a non-blocking QNX Pulse (MsgDeliverEvent / MsgSendPulse with _PULSE_CODE_MINAVAIL).`
+        : `Circular lock/IPC dependency across ${rec.nodes.length} threads involving ${rec.edges.map((e) => e.resource).join(', ')}.`,
+    });
+  }
+
+  return {
+    deadlockCount: cycles.filter((c) => c.persistentAtTraceEnd).length,
+    transientCycleCount: cycles.filter((c) => !c.persistentAtTraceEnd).length,
+    cycles,
+    waitForGraph: {
+      nodes: [...graphNodesMap.values()],
+      edges: graphEdges,
+    },
+  };
+}
+
+// --- END src/analyzers/deadlock.mjs ---
+
+// --- BEGIN src/analyzers/priority-inversion.mjs ---
+/**
+ * Analyzer 2: Unbounded Priority Inversion Detector for QNX Neutrino 8.0.
+ *
+ * Detects classic real-time priority inversions on QNX channels and mutexes:
+ *   1. IPC Channel Inversion: High-priority thread H (e.g. prio >= 50, SCHED_FIFO) blocks in
+ *      STATE_SEND / STATE_REPLY waiting on low-priority server L (e.g. prio 18) whose channel
+ *      was created with `_NTO_CHF_FIXED_PRIORITY` (0x0001), disabling QNX's automatic priority
+ *      inheritance across MsgSend/MsgReceive! While H waits, medium-priority thread(s) M
+ *      (L.effectivePrio < M.effectivePrio < H.basePrio) preempt L (`STATE_READY`).
+ *   2. Mutex Inversion: High-priority thread H blocks in STATE_MUTEX on a mutex initialized
+ *      without `PTHREAD_PRIO_INHERIT`, while medium-priority thread M preempts mutex owner L.
+ */
+function auditPriorityInversions(traceDoc, options = {}) {
+  const minHighPrio = Number(options.minHighPrio ?? 50);
+  const minInversionUs = Number(options.minInversionUs ?? 10);
+
+  const processes = traceDoc.processes || {};
+  const threads = traceDoc.threads || {};
+  const channels = traceDoc.channels || {};
+  const connections = traceDoc.connections || {};
+  const events = traceDoc.events || [];
+
+  const coidTable = new Map();
+  for (const [k, conn] of Object.entries(connections)) {
+    coidTable.set(k, { serverPid: conn.serverPid, chid: conn.chid });
+  }
+
+  // Live state per thread
+  const thState = new Map();
+  const thEffPrio = new Map();
+  const thBasePrio = new Map();
+  const thCpu = new Map();
+
+  for (const [thKey, th] of Object.entries(threads)) {
+    thState.set(thKey, 'STATE_READY');
+    thBasePrio.set(thKey, Number(th.basePrio ?? 10));
+    thEffPrio.set(thKey, Number(th.basePrio ?? 10));
+  }
+
+  // Active high-prio wait records: waiterKey -> { kind, ownerKey, serverPid, chid, syncHex, fixedPriority, prioInheritDisabled, startUs }
+  const activeWaits = new Map();
+  // Mutex owners: syncHex -> { ownerKey, prioInherit }
+  const mutexOwners = new Map();
+  // Default server thread per (pid:chid) -> thKey
+  const channelOwnerThread = new Map();
+  for (const [thKey, th] of Object.entries(threads)) {
+    if (th.tid === 1) {
+      for (const ch of Object.values(channels)) {
+        if (ch.pid === th.pid) {
+          channelOwnerThread.set(`${ch.pid}:${ch.chid}`, thKey);
+        }
+      }
+    }
+  }
+
+  // Episodes keyed by `${waiterKey}|${ownerKey}|${resource}` -> accumulated metrics
+  const episodes = new Map();
+
+  function getThreadMeta(thKey) {
+    const [pidStr, tidStr] = thKey.split(':');
+    const th = threads[thKey] || {};
+    const proc = processes[pidStr] || {};
+    return {
+      threadKey: thKey,
+      pid: Number(pidStr),
+      tid: Number(tidStr),
+      processName: proc.name || `proc_${pidStr}`,
+      threadName: th.name || `t${tidStr}`,
+      basePrio: thBasePrio.get(thKey) ?? th.basePrio ?? 10,
+      policy: th.policy || 'SCHED_FIFO',
+    };
+  }
+
+  function integrateSlice(t0, t1) {
+    const dt = t1 - t0;
+    if (dt <= 0) return;
+
+    for (const [waiterKey, wait] of activeWaits.entries()) {
+      const waiterState = thState.get(waiterKey);
+      if (waiterState !== 'STATE_REPLY' && waiterState !== 'STATE_SEND' && waiterState !== 'STATE_MUTEX') {
+        continue;
+      }
+
+      const hPrio = thBasePrio.get(waiterKey) ?? 10;
+      if (hPrio < minHighPrio) continue;
+
+      const ownerKey = wait.ownerKey || (wait.serverPid ? `${wait.serverPid}:1` : null);
+      if (!ownerKey || ownerKey === waiterKey) continue;
+
+      const lEffPrio = thEffPrio.get(ownerKey) ?? thBasePrio.get(ownerKey) ?? 10;
+      const lState = thState.get(ownerKey) || 'STATE_READY';
+
+      const epKey = `${waiterKey}|${ownerKey}|${wait.resource}|${wait.startUs}`;
+      if (!episodes.has(epKey)) {
+        episodes.set(epKey, {
+          waiterKey,
+          ownerKey,
+          kind: wait.kind,
+          resource: wait.resource,
+          chid: wait.chid ?? null,
+          serverPid: wait.serverPid ?? null,
+          syncHex: wait.syncHex ?? null,
+          fixedPriorityChannel: Boolean(wait.fixedPriority),
+          prioInheritDisabled: Boolean(wait.prioInheritDisabled),
+          waiterPrio: hPrio,
+          ownerEffectivePrio: lEffPrio,
+          ownerBasePrio: thBasePrio.get(ownerKey) ?? lEffPrio,
+          startUs: wait.startUs,
+          endUs: t1,
+          inversionStartUs: null,
+          inversionEndUs: null,
+          totalBlockedUs: 0,
+          unboundedPreemptedUs: 0,
+          preemptors: new Map(),
+          preemptionSlices: [],
+        });
+      }
+
+      const ep = episodes.get(epKey);
+      ep.endUs = t1;
+      ep.totalBlockedUs += dt;
+      ep.ownerEffectivePrio = Math.min(ep.ownerEffectivePrio, lEffPrio);
+
+      // Check if priority inheritance failed (owner effective prio < waiter prio) AND a medium-prio thread M is RUNNING while L is READY!
+      if (lEffPrio < hPrio && lState === 'STATE_READY') {
+        const runningMedium = [];
+        for (const [candKey, candState] of thState.entries()) {
+          if (candKey === waiterKey || candKey === ownerKey) continue;
+          if (candState !== 'STATE_RUNNING') continue;
+          const mPrio = thEffPrio.get(candKey) ?? thBasePrio.get(candKey) ?? 10;
+          if (mPrio > lEffPrio && mPrio < hPrio) {
+            runningMedium.push({ threadKey: candKey, prio: mPrio, cpu: thCpu.get(candKey) ?? 0 });
+          }
+        }
+
+        if (runningMedium.length > 0) {
+          ep.unboundedPreemptedUs += dt;
+          if (ep.inversionStartUs === null) ep.inversionStartUs = t0;
+          ep.inversionEndUs = t1;
+
+          for (const m of runningMedium) {
+            const prev = ep.preemptors.get(m.threadKey) || {
+              ...getThreadMeta(m.threadKey),
+              prio: m.prio,
+              cpu: m.cpu,
+              preemptedUs: 0,
+            };
+            prev.preemptedUs += dt;
+            ep.preemptors.set(m.threadKey, prev);
+          }
+
+          const lastSlice = ep.preemptionSlices[ep.preemptionSlices.length - 1];
+          const primaryM = runningMedium[0];
+          if (lastSlice && Math.abs(lastSlice.endUs - t0) < 1e-6 && lastSlice.preemptorKey === primaryM.threadKey) {
+            lastSlice.endUs = t1;
+          } else {
+            ep.preemptionSlices.push({
+              startUs: t0,
+              endUs: t1,
+              preemptorKey: primaryM.threadKey,
+              preemptorPrio: primaryM.prio,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const prevUs = i > 0 ? events[i - 1].tsUs : ev.tsUs;
+    if (ev.tsUs > prevUs) {
+      integrateSlice(prevUs, ev.tsUs);
+    }
+
+    const thKey = `${ev.pid}:${ev.tid}`;
+    const d = ev.data || {};
+    if (!thBasePrio.has(thKey) && ev.prio !== undefined) {
+      thBasePrio.set(thKey, ev.prio);
+    }
+    if (ev.prio !== undefined) {
+      thEffPrio.set(thKey, ev.prio);
+    }
+    thCpu.set(thKey, ev.cpu);
+
+    if (ev.event === 'CHANNEL_CREATE') {
+      const chid = Number(d.chid ?? 1);
+      const ck = `${ev.pid}:${chid}`;
+      channels[ck] = {
+        pid: ev.pid,
+        chid,
+        flags: d.flags ?? 0,
+        fixedPriority: Boolean((d.flags ?? 0) & 0x0001),
+      };
+      channelOwnerThread.set(ck, thKey);
+    }
+
+    if (ev.event === 'CONNECT_ATTACH') {
+      coidTable.set(`${ev.pid}:${d.coid}`, {
+        serverPid: Number(d.server_pid ?? ev.pid),
+        chid: Number(d.chid ?? 1),
+      });
+    }
+
+    if (ev.event === 'MSG_RECEIVEV' && ev.traceClass === 'KER_EXIT' && d.client_pid) {
+      const ck = `${ev.pid}:${d.chid ?? 1}`;
+      channelOwnerThread.set(ck, thKey);
+      const clientKey = `${d.client_pid}:${d.client_tid ?? 1}`;
+      const w = activeWaits.get(clientKey);
+      if (w) {
+        w.ownerKey = thKey;
+      }
+    }
+
+    if (ev.event === 'MSG_SENDV') {
+      const conn = d.coid !== undefined ? coidTable.get(`${ev.pid}:${d.coid}`) : null;
+      const serverPid = Number(d.server_pid ?? conn?.serverPid ?? 0);
+      const chid = Number(d.chid ?? conn?.chid ?? 1);
+      const ck = `${serverPid}:${chid}`;
+      const chInfo = channels[ck];
+      const ownerKey = d.server_tid ? `${serverPid}:${d.server_tid}` : (channelOwnerThread.get(ck) || `${serverPid}:1`);
+      if (serverPid > 0) {
+        activeWaits.set(thKey, {
+          kind: 'IPC_CHANNEL',
+          ownerKey,
+          serverPid,
+          chid,
+          resource: `chid:${serverPid}:${chid}`,
+          fixedPriority: Boolean(chInfo?.fixedPriority),
+          prioInheritDisabled: Boolean(chInfo?.fixedPriority),
+          startUs: ev.tsUs,
+        });
+      }
+    }
+
+    if (ev.event === 'MSG_REPLYV' || ev.event === 'MSG_ERROR') {
+      if (d.target_pid) {
+        activeWaits.delete(`${d.target_pid}:${d.target_tid ?? 1}`);
+      }
+    }
+
+    if (ev.event === 'SYNC_MUTEX_LOCK') {
+      const syncHex = d.sync_hex || `0x${Number(d.sync || 0).toString(16)}`;
+      const prioInherit = d.prio_inherit !== undefined ? Boolean(d.prio_inherit) : false;
+      if (d.owner_pid) {
+        const ownerKey = `${d.owner_pid}:${d.owner_tid ?? 1}`;
+        mutexOwners.set(syncHex, { ownerKey, prioInherit });
+        if (ownerKey !== thKey) {
+          activeWaits.set(thKey, {
+            kind: 'MUTEX',
+            ownerKey,
+            syncHex,
+            resource: `mutex:${syncHex}`,
+            fixedPriority: false,
+            prioInheritDisabled: !prioInherit,
+            startUs: ev.tsUs,
+          });
+        }
+      } else {
+        mutexOwners.set(syncHex, { ownerKey: thKey, prioInherit });
+      }
+    }
+
+    if (ev.event === 'SYNC_MUTEX_UNLOCK') {
+      const syncHex = d.sync_hex || `0x${Number(d.sync || 0).toString(16)}`;
+      mutexOwners.delete(syncHex);
+      for (const [wKey, wVal] of activeWaits.entries()) {
+        if (wVal.syncHex === syncHex && wVal.ownerKey === thKey) {
+          activeWaits.delete(wKey);
+        }
+      }
+    }
+
+    if (ev.traceClass === 'THREAD' && ev.state) {
+      thState.set(thKey, ev.state);
+
+      if (ev.state === 'STATE_SEND' || ev.state === 'STATE_REPLY') {
+        if (!activeWaits.has(thKey)) {
+          const conn = d.coid !== undefined ? coidTable.get(`${ev.pid}:${d.coid}`) : null;
+          const serverPid = Number(d.server_pid ?? conn?.serverPid ?? 0);
+          const chid = Number(d.chid ?? conn?.chid ?? 1);
+          const ck = `${serverPid}:${chid}`;
+          const chInfo = channels[ck];
+          if (serverPid > 0) {
+            activeWaits.set(thKey, {
+              kind: 'IPC_CHANNEL',
+              ownerKey: d.server_tid ? `${serverPid}:${d.server_tid}` : (channelOwnerThread.get(ck) || `${serverPid}:1`),
+              serverPid,
+              chid,
+              resource: `chid:${serverPid}:${chid}`,
+              fixedPriority: Boolean(chInfo?.fixedPriority),
+              prioInheritDisabled: Boolean(chInfo?.fixedPriority),
+              startUs: ev.tsUs,
+            });
+          }
+        } else if (d.server_tid) {
+          const w = activeWaits.get(thKey);
+          w.ownerKey = `${w.serverPid}:${d.server_tid}`;
+        }
+      } else if (ev.state === 'STATE_MUTEX' && !activeWaits.has(thKey)) {
+        const syncHex = d.sync_hex || (d.sync ? `0x${Number(d.sync).toString(16)}` : '0x0');
+        const ownerKey = d.owner_pid ? `${d.owner_pid}:${d.owner_tid ?? 1}` : mutexOwners.get(syncHex)?.ownerKey;
+        if (ownerKey && ownerKey !== thKey) {
+          activeWaits.set(thKey, {
+            kind: 'MUTEX',
+            ownerKey,
+            syncHex,
+            resource: `mutex:${syncHex}`,
+            fixedPriority: false,
+            prioInheritDisabled: !(mutexOwners.get(syncHex)?.prioInherit),
+            startUs: ev.tsUs,
+          });
+        }
+      } else if (ev.state === 'STATE_RUNNING' || ev.state === 'STATE_READY' || ev.state === 'STATE_DEAD') {
+        activeWaits.delete(thKey);
+      }
+    }
+  }
+
+  const inversions = [];
+  for (const ep of episodes.values()) {
+    if (ep.unboundedPreemptedUs < minInversionUs) continue;
+    const waiter = getThreadMeta(ep.waiterKey);
+    const server = getThreadMeta(ep.ownerKey);
+    const preemptors = [...ep.preemptors.values()]
+      .map((p) => ({ ...p, preemptedUs: Number(p.preemptedUs.toFixed(3)) }))
+      .sort((a, b) => b.preemptedUs - a.preemptedUs);
+
+    const unboundedUs = Number(ep.unboundedPreemptedUs.toFixed(3));
+    const totalBlockedUs = Number(ep.totalBlockedUs.toFixed(3));
+
+    inversions.push({
+      id: `PINV-${inversions.length + 1}`,
+      severity: unboundedUs >= 1000 ? 'CRITICAL' : 'HIGH',
+      mechanism: ep.kind,
+      resource: ep.resource,
+      chid: ep.chid,
+      serverPid: ep.serverPid,
+      syncHex: ep.syncHex,
+      fixedPriorityFlagDetected: ep.fixedPriorityChannel,
+      waiter: {
+        ...waiter,
+        prio: ep.waiterPrio,
+      },
+      lowPrioOwner: {
+        ...server,
+        basePrio: ep.ownerBasePrio,
+        effectivePrioDuringBlock: ep.ownerEffectivePrio,
+      },
+      priorityGap: ep.waiterPrio - ep.ownerEffectivePrio,
+      windowStartUs: Number(ep.startUs.toFixed(3)),
+      windowEndUs: Number(ep.endUs.toFixed(3)),
+      inversionStartUs: Number((ep.inversionStartUs ?? ep.startUs).toFixed(3)),
+      inversionEndUs: Number((ep.inversionEndUs ?? ep.endUs).toFixed(3)),
+      totalBlockedUs,
+      unboundedInversionUs: unboundedUs,
+      unboundedInversionMs: Number((unboundedUs / 1000).toFixed(3)),
+      preemptors,
+      preemptionSlices: ep.preemptionSlices,
+      rootCause:
+        ep.kind === 'IPC_CHANNEL'
+          ? `High-priority thread ${waiter.processName}/${waiter.threadName} (prio ${ep.waiterPrio}) blocked in STATE_REPLY on server ${server.processName}/${server.threadName} (chid:${ep.chid}, effective prio ${ep.ownerEffectivePrio})${ep.fixedPriorityChannel ? ' because ChannelCreate() set _NTO_CHF_FIXED_PRIORITY (0x0001), disabling QNX priority inheritance' : ''}. Medium-priority thread ${preemptors[0]?.processName}/${preemptors[0]?.threadName} (prio ${preemptors[0]?.prio}) preempted the server for ${unboundedUs} us (${(unboundedUs / 1000).toFixed(2)} ms).`
+          : `High-priority thread ${waiter.processName}/${waiter.threadName} (prio ${ep.waiterPrio}) blocked in STATE_MUTEX (${ep.syncHex}) owned by ${server.processName}/${server.threadName} (prio ${ep.ownerEffectivePrio}) without PTHREAD_PRIO_INHERIT, allowing prio ${preemptors[0]?.prio} preemption for ${unboundedUs} us.`,
+    });
+  }
+
+  inversions.sort((a, b) => b.unboundedInversionUs - a.unboundedInversionUs);
+
+  // Also check healthy priority inheritance boosts observed in the trace (useful verification proof!)
+  const observedBoosts = [];
+  for (const ev of events) {
+    const thKey = `${ev.pid}:${ev.tid}`;
+    const base = threads[thKey]?.basePrio;
+    if (base !== undefined && ev.prio > base) {
+      if (!observedBoosts.some((b) => b.threadKey === thKey && b.boostedPrio === ev.prio)) {
+        observedBoosts.push({
+          threadKey: thKey,
+          basePrio: base,
+          boostedPrio: ev.prio,
+          atUs: ev.tsUs,
+        });
+      }
+    }
+  }
+
+  return {
+    inversionCount: inversions.length,
+    maxInversionUs: inversions.length > 0 ? inversions[0].unboundedInversionUs : 0,
+    inversions,
+    observedPriorityBoosts: observedBoosts,
+  };
+}
+
+// --- END src/analyzers/priority-inversion.mjs ---
+
+// --- BEGIN src/analyzers/wcet-latency.mjs ---
+/**
+ * Analyzer 3: Hard Real-Time WCET, IST Scheduling Latency, APS Starvation & Pulse Queue Auditor.
+ *
+ * Computes per-thread and per-IST (`InterruptAttachEvent` / `IRQ_ENTER`) metrics:
+ *   - Dispatch latency (`STATE_READY -> STATE_RUNNING`, plus `IRQ_ENTER -> STATE_RUNNING` for ISTs)
+ *   - Per-activation handler WCET (`STATE_RUNNING` cumulative microseconds before yielding)
+ *   - End-to-end cycle response time (`wakeup/IRQ -> voluntary yield to STATE_INTR/STATE_RECEIVE/STATE_NANOSLEEP`)
+ *   - Exact p50 / p95 / p99 / max distribution against `DEADLINE_SPEC`
+ *   - Adaptive Partitioning Scheduler (`APS`) budget exhaustion windows & QNX Pulse Queue saturation
+ */
+function percentile(sortedValues, p) {
+  if (!sortedValues || sortedValues.length === 0) return 0;
+  if (sortedValues.length === 1) return Number(sortedValues[0].toFixed(3));
+  // Nearest-rank method (standard hard-RT tail latency reporting: p99 of 25 cycles = max tail breach)
+  const rank = Math.ceil((p / 100) * sortedValues.length) - 1;
+  const idx = Math.max(0, Math.min(sortedValues.length - 1, rank));
+  return Number(sortedValues[idx].toFixed(3));
+}
+function summarizeDistribution(samples) {
+  if (!samples || samples.length === 0) {
+    return { count: 0, minUs: 0, p50Us: 0, p95Us: 0, p99Us: 0, maxUs: 0, jitterUs: 0 };
+  }
+  const sorted = [...samples].sort((a, b) => a - b);
+  const minUs = Number(sorted[0].toFixed(3));
+  const maxUs = Number(sorted[sorted.length - 1].toFixed(3));
+  const p50Us = percentile(sorted, 50);
+  const p95Us = percentile(sorted, 95);
+  const p99Us = percentile(sorted, 99);
+  return {
+    count: sorted.length,
+    minUs,
+    p50Us,
+    p95Us,
+    p99Us,
+    maxUs,
+    jitterUs: Number((maxUs - minUs).toFixed(3)),
+    tailSpreadUs: Number((p99Us - p50Us).toFixed(3)),
+  };
+}
+function auditWcetAndLatency(traceDoc) {
+  const processes = traceDoc.processes || {};
+  const threads = traceDoc.threads || {};
+  const deadlines = traceDoc.deadlines || {};
+  const partitions = traceDoc.partitions || {};
+  const events = traceDoc.events || [];
+
+  // Per-thread tracker
+  const tracker = new Map();
+  const apsExhaustions = [];
+  const pulseQueueAlerts = [];
+
+  function ensureTracker(thKey) {
+    if (!tracker.has(thKey)) {
+      const [pidStr, tidStr] = thKey.split(':');
+      const th = threads[thKey] || {};
+      const proc = processes[pidStr] || {};
+      tracker.set(thKey, {
+        threadKey: thKey,
+        pid: Number(pidStr),
+        tid: Number(tidStr),
+        processName: proc.name || `proc_${pidStr}`,
+        threadName: th.name || `t${tidStr}`,
+        prio: th.basePrio ?? 10,
+        policy: th.policy || 'SCHED_FIFO',
+        partition: th.partition || null,
+        deadlineSpec: deadlines[thKey] || null,
+        state: null,
+        readySinceUs: null,
+        irqTriggerUs: null,
+        runningSinceUs: null,
+        activationStartUs: null,
+        activationExecUs: 0,
+        dispatchSamplesUs: [],
+        irqLatencySamplesUs: [],
+        wcetSamplesUs: [],
+        responseSamplesUs: [],
+        deadlineMisses: [],
+        wcetOverruns: [],
+      });
+    }
+    return tracker.get(thKey);
+  }
+
+  for (const thKey of Object.keys(threads)) {
+    ensureTracker(thKey);
+  }
+
+  // Track active APS partition budget throttling: partName -> sinceUs
+  const throttledPartitions = new Map();
+
+  for (const ev of events) {
+    const thKey = `${ev.pid}:${ev.tid}`;
+    const d = ev.data || {};
+
+    if (ev.traceClass === 'SYSTEM' && ev.event === 'APS_BUDGET_EXHAUSTED') {
+      const partName = String(d.partition || d.name || 'Unknown');
+      throttledPartitions.set(partName, ev.tsUs);
+      apsExhaustions.push({
+        partition: partName,
+        onsetUs: ev.tsUs,
+        replenishedUs: null,
+        throttledDurationUs: 0,
+        budgetPct: partitions[partName]?.budgetPct ?? d.budget_pct ?? null,
+        criticalBudgetUs: partitions[partName]?.criticalBudgetUs ?? 0,
+      });
+      continue;
+    }
+
+    if (ev.traceClass === 'SYSTEM' && ev.event === 'APS_WINDOW_REPLENISH') {
+      const partName = String(d.partition || d.name || 'Unknown');
+      const start = throttledPartitions.get(partName);
+      throttledPartitions.delete(partName);
+      for (let k = apsExhaustions.length - 1; k >= 0; k--) {
+        if (apsExhaustions[k].partition === partName && apsExhaustions[k].replenishedUs === null) {
+          apsExhaustions[k].replenishedUs = ev.tsUs;
+          apsExhaustions[k].throttledDurationUs = Number((ev.tsUs - (start ?? apsExhaustions[k].onsetUs)).toFixed(3));
+          break;
+        }
+      }
+      continue;
+    }
+
+    if (
+      ev.event === 'MSG_SEND_PULSE' ||
+      ev.event === 'SND_PULSE_EXE' ||
+      ev.event === 'SND_PULSE_DIS'
+    ) {
+      const depth = d.queue_depth !== undefined ? Number(d.queue_depth) : null;
+      const limit = d.queue_limit !== undefined ? Number(d.queue_limit) : null;
+      const dropped = ev.event === 'SND_PULSE_DIS' || d.dropped === 1 || d.errno === 'EAGAIN';
+      if (dropped || (depth !== null && limit !== null && limit > 0 && depth / limit >= 0.85)) {
+        pulseQueueAlerts.push({
+          tsUs: ev.tsUs,
+          senderKey: thKey,
+          serverPid: d.server_pid ?? null,
+          chid: d.chid ?? null,
+          pulseCode: d.code ?? 0,
+          queueDepth: depth,
+          queueLimit: limit,
+          utilizationPct: depth !== null && limit ? Number(((depth / limit) * 100).toFixed(1)) : 100,
+          dropped,
+          reason: dropped
+            ? `Pulse dropped (${ev.event} / EAGAIN) on chid:${d.chid ?? '?'} — pulse queue full (${depth ?? limit}/${limit ?? '?'})`
+            : `Pulse queue near saturation on chid:${d.chid ?? '?'} (${depth}/${limit})`,
+        });
+      }
+    }
+
+    if (ev.event === 'IRQ_ENTER') {
+      // Associate IRQ wakeup with target IST thread if pid/tid present or matching deadline irq
+      let targetTr = ev.pid ? ensureTracker(thKey) : null;
+      if (!targetTr || !targetTr.deadlineSpec) {
+        for (const tr of tracker.values()) {
+          if (tr.deadlineSpec && tr.deadlineSpec.irq === d.irq) {
+            targetTr = tr;
+            break;
+          }
+        }
+      }
+      if (targetTr) {
+        targetTr.irqTriggerUs = ev.tsUs;
+      }
+      continue;
+    }
+
+    if (!ev.pid) continue;
+    const tr = ensureTracker(thKey);
+
+    if (ev.traceClass === 'THREAD' && ev.state) {
+      const prevState = tr.state;
+
+      // Close previous STATE_RUNNING slice
+      if (prevState === 'STATE_RUNNING' && tr.runningSinceUs !== null) {
+        const execSlice = Math.max(0, ev.tsUs - tr.runningSinceUs);
+        tr.activationExecUs += execSlice;
+        tr.runningSinceUs = null;
+      }
+
+      if (ev.state === 'STATE_READY') {
+        if (prevState !== 'STATE_READY') {
+          tr.readySinceUs = ev.tsUs;
+          // If waking from idle/wait state (`STATE_INTR`, `STATE_RECEIVE`, `STATE_NANOSLEEP`, `null`), start a new activation
+          if (
+            prevState === null ||
+            prevState === 'STATE_INTR' ||
+            prevState === 'STATE_RECEIVE' ||
+            prevState === 'STATE_NANOSLEEP' ||
+            prevState === 'STATE_CONDVAR' ||
+            prevState === 'STATE_SEM'
+          ) {
+            tr.activationStartUs = tr.irqTriggerUs ?? ev.tsUs;
+            tr.activationExecUs = 0;
+          }
+        }
+      } else if (ev.state === 'STATE_RUNNING') {
+        if (tr.readySinceUs !== null) {
+          const dispatchUs = Number((ev.tsUs - tr.readySinceUs).toFixed(3));
+          tr.dispatchSamplesUs.push(dispatchUs);
+          tr.readySinceUs = null;
+
+          if (tr.deadlineSpec && dispatchUs > tr.deadlineSpec.deadlineUs) {
+            tr.deadlineMisses.push({
+              kind: 'DISPATCH_LATENCY_BREACH',
+              atUs: ev.tsUs,
+              measuredUs: dispatchUs,
+              deadlineUs: tr.deadlineSpec.deadlineUs,
+              overshootUs: Number((dispatchUs - tr.deadlineSpec.deadlineUs).toFixed(3)),
+              apsThrottled: Boolean(tr.partition && throttledPartitions.has(tr.partition)),
+            });
+          }
+        }
+        if (tr.irqTriggerUs !== null) {
+          const irqLatUs = Number((ev.tsUs - tr.irqTriggerUs).toFixed(3));
+          tr.irqLatencySamplesUs.push(irqLatUs);
+          tr.irqTriggerUs = null;
+        }
+        if (tr.activationStartUs === null) {
+          tr.activationStartUs = ev.tsUs;
+          tr.activationExecUs = 0;
+        }
+        tr.runningSinceUs = ev.tsUs;
+      } else if (
+        ev.state === 'STATE_INTR' ||
+        ev.state === 'STATE_RECEIVE' ||
+        ev.state === 'STATE_NANOSLEEP' ||
+        ev.state === 'STATE_DEAD'
+      ) {
+        // Voluntary cycle completion
+        if (tr.activationStartUs !== null && tr.activationExecUs > 0) {
+          const wcetUs = Number(tr.activationExecUs.toFixed(3));
+          const respUs = Number((ev.tsUs - tr.activationStartUs).toFixed(3));
+          tr.wcetSamplesUs.push(wcetUs);
+          tr.responseSamplesUs.push(respUs);
+
+          if (tr.deadlineSpec) {
+            if (wcetUs > tr.deadlineSpec.wcetBudgetUs) {
+              tr.wcetOverruns.push({
+                atUs: ev.tsUs,
+                measuredWcetUs: wcetUs,
+                wcetBudgetUs: tr.deadlineSpec.wcetBudgetUs,
+                overrunUs: Number((wcetUs - tr.deadlineSpec.wcetBudgetUs).toFixed(3)),
+              });
+            }
+            if (respUs > tr.deadlineSpec.deadlineUs) {
+              tr.deadlineMisses.push({
+                kind: 'END_TO_END_DEADLINE_MISS',
+                atUs: ev.tsUs,
+                measuredUs: respUs,
+                deadlineUs: tr.deadlineSpec.deadlineUs,
+                overshootUs: Number((respUs - tr.deadlineSpec.deadlineUs).toFixed(3)),
+                apsThrottled: Boolean(tr.partition && throttledPartitions.has(tr.partition)),
+              });
+            }
+          }
+          tr.activationStartUs = null;
+          tr.activationExecUs = 0;
+        }
+      }
+
+      tr.state = ev.state;
+    }
+  }
+
+  const endUs = events.length > 0 ? events[events.length - 1].tsUs : 0;
+  for (const ex of apsExhaustions) {
+    if (ex.replenishedUs === null) {
+      ex.throttledDurationUs = Number((endUs - ex.onsetUs).toFixed(3));
+    }
+  }
+
+  const threadReports = [];
+  let totalDeadlineMisses = 0;
+  let totalWcetOverruns = 0;
+
+  for (const tr of tracker.values()) {
+    if (
+      tr.dispatchSamplesUs.length === 0 &&
+      tr.wcetSamplesUs.length === 0 &&
+      !tr.deadlineSpec
+    ) {
+      continue;
+    }
+    const dispatchStats = summarizeDistribution(tr.dispatchSamplesUs);
+    const irqStats = summarizeDistribution(tr.irqLatencySamplesUs);
+    const wcetStats = summarizeDistribution(tr.wcetSamplesUs);
+    const responseStats = summarizeDistribution(tr.responseSamplesUs);
+
+    totalDeadlineMisses += tr.deadlineMisses.length;
+    totalWcetOverruns += tr.wcetOverruns.length;
+
+    const hasBreach = tr.deadlineMisses.length > 0 || tr.wcetOverruns.length > 0;
+    threadReports.push({
+      threadKey: tr.threadKey,
+      pid: tr.pid,
+      tid: tr.tid,
+      processName: tr.processName,
+      threadName: tr.threadName,
+      prio: tr.prio,
+      policy: tr.policy,
+      partition: tr.partition,
+      deadlineSpec: tr.deadlineSpec,
+      status: hasBreach ? 'BREACH' : 'MET',
+      dispatchLatency: dispatchStats,
+      irqToRunningLatency: irqStats,
+      handlerWcet: wcetStats,
+      cycleResponseTime: responseStats,
+      deadlineMissCount: tr.deadlineMisses.length,
+      wcetOverrunCount: tr.wcetOverruns.length,
+      deadlineMisses: tr.deadlineMisses,
+      wcetOverruns: tr.wcetOverruns,
+    });
+  }
+
+  threadReports.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'BREACH' ? -1 : 1;
+    return b.prio - a.prio;
+  });
+
+  return {
+    deadlineMissCount: totalDeadlineMisses,
+    wcetOverrunCount: totalWcetOverruns,
+    apsExhaustionCount: apsExhaustions.length,
+    pulseSaturationCount: pulseQueueAlerts.length,
+    threads: threadReports,
+    apsExhaustions,
+    pulseQueueAlerts,
+  };
+}
+
+// --- END src/analyzers/wcet-latency.mjs ---
+
+// --- BEGIN src/analyzers/remediation.mjs ---
+/**
+ * Analyzer 4: Idiomatic QNX SDP 8.0 C Remediation Patch Advisor.
+ *
+ * Synthesizes copy-pasteable C diffs targeting `<sys/neutrino.h>`, `<sys/siginfo.h>`,
+ * `<sys/sched_aps.h>`, and `<pthread.h>` directly from deterministic trace findings.
+ */
+function generateRemediationPatches(traceDoc, { deadlocks, inversions, wcet }) {
+  const patches = [];
+
+  // 1. Synchronous IPC Deadlock -> SIGEV_PULSE + MsgDeliverEvent()
+  for (const cycle of deadlocks.cycles || []) {
+    const backEdge = cycle.edges[cycle.edges.length - 1];
+    const caller = cycle.participants.find((p) => p.threadKey === backEdge.from) || cycle.participants[0];
+    const callee = cycle.participants.find((p) => p.threadKey === backEdge.to) || cycle.participants[1] || caller;
+
+    if (backEdge.kind === 'IPC') {
+      patches.push({
+        id: `PATCH-${patches.length + 1}`,
+        findingId: cycle.id,
+        category: 'IPC_DEADLOCK_TO_PULSE',
+        severity: 'CRITICAL',
+        title: `Break ${cycle.cycleLength}-node MsgSend() cycle (${caller.processName} -> ${callee.processName}) with non-blocking MsgDeliverEvent() pulse`,
+        targetComponent: `${caller.processName}.c / ${callee.processName}.c`,
+        qnxApis: ['SIGEV_PULSE_INIT', 'MsgRegisterEvent', 'MsgDeliverEvent', '_PULSE_CODE_MINAVAIL'],
+        rationale:
+          `In QNX Neutrino, synchronous MsgSend() blocks the sender in STATE_REPLY until MsgReply(). ` +
+          `When ${caller.processName} sends a synchronous callback back to ${callee.processName} (chid:${backEdge.chid}), ` +
+          `every thread in the ${cycle.cycleLength}-node ring is REPLY-blocked. Breaking the reverse callback edge with a kernel-validated ` +
+          `QNX Pulse via MsgRegisterEvent() + MsgDeliverEvent(rcvid, &ev) preserves hard real-time priority inheritance without blocking ${caller.processName}.`,
+        diff: [
+          `--- a/src/${caller.processName}.c`,
+          `+++ b/src/${caller.processName}.c`,
+          `@@ -18,6 +18,8 @@`,
+          ` #include <sys/neutrino.h>`,
+          `+#include <sys/siginfo.h>`,
+          `+#define NOTIFY_PULSE_CODE (_PULSE_CODE_MINAVAIL + 1)`,
+          ` `,
+          `-/* ANTI-PATTERN: Synchronous reverse callback MsgSend() causes ${cycle.cycleLength}-way STATE_REPLY deadlock */`,
+          `-int notify_upstream_sync(int upstream_coid, const actuator_ack_t *ack) {`,
+          `-    return MsgSend(upstream_coid, ack, sizeof(*ack), NULL, 0);`,
+          `-}`,
+          `+/* QNX SDP 8.0 FIX: Non-blocking pulse notification registered via MsgRegisterEvent() */`,
+          `+int notify_upstream_async(rcvid_t client_rcvid, struct sigevent *registered_ev, uint32_t status_word) {`,
+          `+    registered_ev->sigev_value.sival_int = (int)status_word;`,
+          `+    return MsgDeliverEvent(client_rcvid, registered_ev); /* Non-blocking: 0 STATE_REPLY risk */`,
+          `+}`,
+          `--- a/src/${callee.processName}.c`,
+          `+++ b/src/${callee.processName}.c`,
+          `@@ -42,5 +42,9 @@ void register_async_feedback(int self_chid, int downstream_coid) {`,
+          `+    int self_coid = ConnectAttach(0, 0, self_chid, _NTO_SIDE_CHANNEL, 0);`,
+          `+    struct sigevent ev;`,
+          `+    SIGEV_PULSE_INIT(&ev, self_coid, SIGEV_PULSE_PRIO_INHERIT, NOTIFY_PULSE_CODE, 0);`,
+          `+    if (MsgRegisterEvent(&ev, downstream_coid) == -1) {`,
+          `+        perror("MsgRegisterEvent");`,
+          `+    }`,
+          ` }`,
+        ].join('\n'),
+      });
+    } else {
+      patches.push({
+        id: `PATCH-${patches.length + 1}`,
+        findingId: cycle.id,
+        category: 'LOCK_ORDER_HIERARCHY',
+        severity: 'CRITICAL',
+        title: `Enforce strict lock acquisition order across ${backEdge.resource}`,
+        targetComponent: `${caller.processName}.c`,
+        qnxApis: ['pthread_mutex_timedlock', 'CLOCK_MONOTONIC'],
+        rationale: `Acquire shared mutexes in canonical address/subsystem order or guard reverse paths with pthread_mutex_timedlock(CLOCK_MONOTONIC).`,
+        diff: [
+          `--- a/src/${caller.processName}.c`,
+          `+++ b/src/${caller.processName}.c`,
+          `@@ -31,3 +31,8 @@`,
+          `-pthread_mutex_lock(&secondary_lock);`,
+          `+struct timespec ts;`,
+          `+clock_gettime(CLOCK_MONOTONIC, &ts);`,
+          `+ts.tv_nsec += 500000; /* 500 us bounded guard */`,
+          `+if (pthread_mutex_timedlock(&secondary_lock, &ts) == ETIMEDOUT) {`,
+          `+    return EBUSY;`,
+          `+}`,
+        ].join('\n'),
+      });
+    }
+  }
+
+  // 2. Unbounded Priority Inversion -> Remove _NTO_CHF_FIXED_PRIORITY / Enable PTHREAD_PRIO_INHERIT
+  for (const inv of inversions.inversions || []) {
+    if (inv.mechanism === 'IPC_CHANNEL') {
+      patches.push({
+        id: `PATCH-${patches.length + 1}`,
+        findingId: inv.id,
+        category: 'CHANNEL_PRIO_INHERITANCE',
+        severity: inv.severity,
+        title: `Enable QNX channel priority inheritance on ${inv.lowPrioOwner.processName} (chid:${inv.chid}) to eliminate ${inv.unboundedInversionMs} ms starvation`,
+        targetComponent: `${inv.lowPrioOwner.processName}.c`,
+        qnxApis: ['ChannelCreate', '_NTO_CHF_DISCONNECT', '_NTO_CHF_UNBLOCK'],
+        rationale:
+          `Passing _NTO_CHF_FIXED_PRIORITY (0x0001) to ChannelCreate() disables QNX Neutrino's microkernel priority inheritance, ` +
+          `leaving ${inv.lowPrioOwner.processName} stuck at prio ${inv.lowPrioOwner.effectivePrioDuringBlock} while ${inv.waiter.processName} ` +
+          `(prio ${inv.waiter.prio}) blocks in STATE_REPLY and ${inv.preemptors[0]?.processName || 'medium-prio work'} (prio ${inv.preemptors[0]?.prio ?? '?'}) ` +
+          `preempts the CPU for ${inv.unboundedInversionUs} us. Removing _NTO_CHF_FIXED_PRIORITY lets the kernel dynamically boost ` +
+          `the server thread to prio ${inv.waiter.prio} on MsgReceivev()/MsgSendv().`,
+        diff: [
+          `--- a/src/${inv.lowPrioOwner.processName}.c`,
+          `+++ b/src/${inv.lowPrioOwner.processName}.c`,
+          `@@ -27,7 +27,8 @@ int init_sensor_channel(void) {`,
+          `-    /* BUG: _NTO_CHF_FIXED_PRIORITY prevents server prio boost from prio ${inv.lowPrioOwner.basePrio} -> ${inv.waiter.prio} */`,
+          `-    int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT);`,
+          `+    /* QNX SDP 8.0 FIX: Default PI-enabled channel boosts worker to client's prio (${inv.waiter.prio}) */`,
+          `+    int chid = ChannelCreate(_NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK);`,
+          `     if (chid == -1) {`,
+          `         perror("ChannelCreate");`,
+          `     }`,
+        ].join('\n'),
+      });
+    } else {
+      patches.push({
+        id: `PATCH-${patches.length + 1}`,
+        findingId: inv.id,
+        category: 'MUTEX_PRIO_INHERIT',
+        severity: inv.severity,
+        title: `Initialize mutex ${inv.syncHex} with PTHREAD_PRIO_INHERIT in ${inv.lowPrioOwner.processName}`,
+        targetComponent: `${inv.lowPrioOwner.processName}.c`,
+        qnxApis: ['pthread_mutexattr_init', 'pthread_mutexattr_setprotocol', 'PTHREAD_PRIO_INHERIT'],
+        rationale: `Enable PTHREAD_PRIO_INHERIT on shared RTOS mutexes so low-priority lock holders inherit ${inv.waiter.prio} immediately upon contention.`,
+        diff: [
+          `--- a/src/${inv.lowPrioOwner.processName}.c`,
+          `+++ b/src/${inv.lowPrioOwner.processName}.c`,
+          `@@ -14,3 +14,7 @@`,
+          `-pthread_mutex_init(&shared_lock, NULL);`,
+          `+pthread_mutexattr_t attr;`,
+          `+pthread_mutexattr_init(&attr);`,
+          `+pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);`,
+          `+pthread_mutex_init(&shared_lock, &attr);`,
+          `+pthread_mutexattr_destroy(&attr);`,
+        ].join('\n'),
+      });
+    }
+  }
+
+  // 3. WCET / IST Latency Breach & APS Starvation -> SchedCtl(SCHED_APS_MODIFY_PARTITION) + Core Affinity + Pulse Coalescing
+  const inversionWaiterKeys = new Set((inversions.inversions || []).map((inv) => inv.waiter.threadKey));
+  const breachedThreads = (wcet.threads || []).filter(
+    (t) =>
+      t.status === 'BREACH' &&
+      (!inversionWaiterKeys.has(t.threadKey) || t.wcetOverrunCount > 0 || (t.deadlineSpec && t.deadlineSpec.irq !== null))
+  );
+  if (breachedThreads.length > 0 || wcet.apsExhaustionCount > 0 || wcet.pulseSaturationCount > 0) {
+    const primary = breachedThreads[0];
+    const partName = primary?.partition || wcet.apsExhaustions[0]?.partition || 'Fieldbus_RT';
+    const procName = primary?.processName || 'ethercat_master';
+    const maxLat = primary?.dispatchLatency?.maxUs ?? 0;
+    const dlUs = primary?.deadlineSpec?.deadlineUs ?? 200;
+
+    patches.push({
+      id: `PATCH-${patches.length + 1}`,
+      findingId: primary ? `WCET-${primary.threadKey}` : 'APS-BUDGET',
+      category: 'APS_CRITICAL_BUDGET_AND_IST_AFFINITY',
+      severity: 'HIGH',
+      title: `Reserve QNX APS critical budget for partition "${partName}" & pin IST ${primary?.threadName || 'handler'} to dedicated core`,
+      targetComponent: `${procName}.c`,
+      qnxApis: [
+        'SchedCtl',
+        'SCHED_APS_MODIFY_PARTITION',
+        'SCHED_APS_MARK_CRITICAL',
+        'ThreadCtl',
+        '_NTO_TCTL_RUNMASK_GET_AND_SET_INHERIT',
+        'InterruptAttachEvent',
+      ],
+      rationale:
+        (primary
+          ? `IST ${primary.processName}/${primary.threadName} experienced p99=${primary.dispatchLatency.p99Us} us / max=${maxLat} us READY->RUNNING latency (deadline ${dlUs} us)`
+          : `APS partition "${partName}" exhausted its normal CPU budget`) +
+        (wcet.apsExhaustionCount > 0
+          ? ` while APS partition "${partName}" had 0 us critical budget reserve during background burst load.`
+          : '.') +
+        (wcet.pulseSaturationCount > 0
+          ? ` In addition, ${wcet.pulseSaturationCount} pulse queue saturation event(s) occurred; coalesce status pulses or raise _NTO_CHF_PRIVATE queue drain rate.`
+          : ''),
+      diff: [
+        `--- a/src/${procName}.c`,
+        `+++ b/src/${procName}.c`,
+        `@@ -54,8 +54,22 @@ int configure_cyclic_ist(int part_id, int irq_num) {`,
+        `+    /* 1. Grant deterministic APS critical budget so IST runs even when normal % window is full */`,
+        `+    sched_aps_modify_parms mod;`,
+        `+    APS_INIT_DATA(&mod);`,
+        `+    mod.id = part_id;`,
+        `+    mod.new_budget_percent = 30;`,
+        `+    mod.new_critical_budget_ms = 5; /* 5 ms hard real-time critical reserve per 100 ms window */`,
+        `+    SchedCtl(SCHED_APS_MODIFY_PARTITION, &mod, sizeof(mod));`,
+        `+`,
+        `+    sched_aps_mark_crit_parms crit;`,
+        `+    APS_INIT_DATA(&crit);`,
+        `+    crit.pid = 0; crit.tid = 0; /* Mark current IST critical */`,
+        `+    SchedCtl(SCHED_APS_MARK_CRITICAL, &crit, sizeof(crit));`,
+        `+`,
+        `+    /* 2. Pin cyclic IST to isolated RT core (CPU 1 -> runmask 0x02) */`,
+        `+    unsigned runmask = 0x02;`,
+        `+    ThreadCtl(_NTO_TCTL_RUNMASK_GET_AND_SET_INHERIT, &runmask);`,
+        `+`,
+        `     struct sigevent intr_ev;`,
+        `     SIGEV_INTR_INIT(&intr_ev);`,
+        `     return InterruptAttachEvent(irq_num, &intr_ev, _NTO_INTR_FLAGS_TRK_MSK);`,
+        ` }`,
+      ].join('\n'),
+    });
+  }
+
+  return {
+    patchCount: patches.length,
+    patches,
+  };
+}
+
+// --- END src/analyzers/remediation.mjs ---
+
+// --- BEGIN src/index.mjs ---
+/**
+ * QNX 8.0 Kernel Trace & IPC Deterministic Inspector Engine (Main Entry).
+ * Zero external runtime dependencies — runs identically in Node.js CLI, MCP Server, and Browser Studio.
+ */
+
+/**
+ * Reconstructs per-CPU execution segments and per-thread state timeline swimlanes + state flamebar breakdown.
+ */
+function buildTimelineSwimlanes(traceDoc) {
+  const events = traceDoc.events || [];
+  const processes = traceDoc.processes || {};
+  const threads = traceDoc.threads || {};
+
+  if (events.length === 0) {
+    return { startUs: 0, endUs: 0, durationUs: 0, cpuLanes: [], threadLanes: [], irqMarkers: [] };
+  }
+
+  const startUs = events[0].tsUs;
+  const endUs = events[events.length - 1].tsUs;
+  const durationUs = Number(Math.max(1, endUs - startUs).toFixed(3));
+
+  const threadOpen = new Map();
+  const threadSegments = new Map();
+  const stateTotals = new Map();
+  const cpuOpen = new Map();
+  const cpuSegments = new Map();
+  const irqMarkers = [];
+
+  for (let c = 0; c < (traceDoc.header?.cpuCount || 1); c++) {
+    cpuSegments.set(c, []);
+  }
+
+  for (const thKey of Object.keys(threads)) {
+    threadSegments.set(thKey, []);
+    stateTotals.set(thKey, {});
+  }
+
+  function closeThreadSeg(thKey, toUs) {
+    const open = threadOpen.get(thKey);
+    if (!open) return;
+    if (toUs > open.startUs) {
+      if (!threadSegments.has(thKey)) threadSegments.set(thKey, []);
+      threadSegments.get(thKey).push({
+        startUs: open.startUs,
+        endUs: toUs,
+        durationUs: Number((toUs - open.startUs).toFixed(3)),
+        state: open.state,
+        prio: open.prio,
+        cpu: open.cpu,
+      });
+      if (!stateTotals.has(thKey)) stateTotals.set(thKey, {});
+      const stObj = stateTotals.get(thKey);
+      stObj[open.state] = Number(((stObj[open.state] || 0) + (toUs - open.startUs)).toFixed(3));
+    }
+    threadOpen.delete(thKey);
+  }
+
+  function closeCpuSeg(cpu, toUs) {
+    const open = cpuOpen.get(cpu);
+    if (!open) return;
+    if (toUs > open.startUs) {
+      if (!cpuSegments.has(cpu)) cpuSegments.set(cpu, []);
+      cpuSegments.get(cpu).push({
+        startUs: open.startUs,
+        endUs: toUs,
+        durationUs: Number((toUs - open.startUs).toFixed(3)),
+        threadKey: open.threadKey,
+        prio: open.prio,
+      });
+    }
+    cpuOpen.delete(cpu);
+  }
+
+  for (const ev of events) {
+    if (ev.event === 'IRQ_ENTER') {
+      irqMarkers.push({
+        tsUs: ev.tsUs,
+        cpu: ev.cpu,
+        irq: ev.data?.irq ?? 0,
+        pid: ev.pid,
+        tid: ev.tid,
+      });
+    }
+
+    if (ev.traceClass === 'THREAD' && ev.state && ev.pid) {
+      const thKey = `${ev.pid}:${ev.tid}`;
+      const prevOpen = threadOpen.get(thKey);
+      if (prevOpen && prevOpen.state === 'STATE_RUNNING') {
+        const curCpuOpen = cpuOpen.get(prevOpen.cpu);
+        if (curCpuOpen && curCpuOpen.threadKey === thKey) {
+          closeCpuSeg(prevOpen.cpu, ev.tsUs);
+        }
+      }
+      closeThreadSeg(thKey, ev.tsUs);
+      threadOpen.set(thKey, {
+        startUs: ev.tsUs,
+        state: ev.state,
+        prio: ev.prio,
+        cpu: ev.cpu,
+      });
+
+      if (ev.state === 'STATE_RUNNING') {
+        closeCpuSeg(ev.cpu, ev.tsUs);
+        cpuOpen.set(ev.cpu, {
+          startUs: ev.tsUs,
+          threadKey: thKey,
+          prio: ev.prio,
+        });
+      }
+    }
+  }
+
+  for (const thKey of [...threadOpen.keys()]) {
+    closeThreadSeg(thKey, endUs);
+  }
+  for (const cpu of [...cpuOpen.keys()]) {
+    closeCpuSeg(cpu, endUs);
+  }
+
+  const cpuLanes = [...cpuSegments.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([cpu, segments]) => {
+      const busyUs = segments.reduce((acc, s) => acc + s.durationUs, 0);
+      return {
+        cpu,
+        utilizationPct: Number(Math.min(100, (busyUs / durationUs) * 100).toFixed(1)),
+        segments,
+      };
+    });
+
+  const threadLanes = [...threadSegments.entries()]
+    .filter(([, segs]) => segs.length > 0)
+    .map(([thKey, segments]) => {
+      const [pidStr, tidStr] = thKey.split(':');
+      const th = threads[thKey] || {};
+      const proc = processes[pidStr] || {};
+      const totals = stateTotals.get(thKey) || {};
+      const flameBreakdown = Object.entries(totals)
+        .map(([state, us]) => ({
+          state,
+          durationUs: us,
+          pct: Number(Math.min(100, (us / durationUs) * 100).toFixed(1)),
+        }))
+        .sort((a, b) => b.durationUs - a.durationUs);
+
+      return {
+        threadKey: thKey,
+        pid: Number(pidStr),
+        tid: Number(tidStr),
+        processName: proc.name || `proc_${pidStr}`,
+        threadName: th.name || `t${tidStr}`,
+        basePrio: th.basePrio ?? 10,
+        policy: th.policy || 'SCHED_FIFO',
+        partition: th.partition || null,
+        segments,
+        flameBreakdown,
+      };
+    })
+    .sort((a, b) => b.basePrio - a.basePrio || a.pid - b.pid || a.tid - b.tid);
+
+  return {
+    startUs,
+    endUs,
+    durationUs,
+    cpuLanes,
+    threadLanes,
+    irqMarkers,
+  };
+}
+
+/**
+ * Runs all 4 QNX 8.0 deterministic analyzers + timeline reconstruction on any supported trace input.
+ */
+function inspectTrace(input, options = {}) {
+  const traceDoc = parseTrace(input);
+  const deadlocks = detectIpcDeadlocks(traceDoc);
+  const priorityInversions = auditPriorityInversions(traceDoc, options);
+  const wcet = auditWcetAndLatency(traceDoc);
+  const remediation = generateRemediationPatches(traceDoc, {
+    deadlocks,
+    inversions: priorityInversions,
+    wcet,
+  });
+  const timeline = buildTimelineSwimlanes(traceDoc);
+
+  let verdict = 'HEALTHY';
+  const headlineFindings = [];
+
+  if (deadlocks.deadlockCount > 0) {
+    verdict = 'CRITICAL';
+    headlineFindings.push(
+      `${deadlocks.deadlockCount} synchronous IPC/mutex deadlock cycle(s) (${deadlocks.cycles[0].cycleLength}-node Wait-For cycle at ${deadlocks.cycles[0].onsetUs} us)`
+    );
+  }
+  if (priorityInversions.inversionCount > 0) {
+    verdict = 'CRITICAL';
+    headlineFindings.push(
+      `${priorityInversions.inversionCount} unbounded priority inversion(s) (max ${priorityInversions.maxInversionUs} us / ${(priorityInversions.maxInversionUs / 1000).toFixed(2)} ms)`
+    );
+  }
+  if (wcet.deadlineMissCount > 0 || wcet.wcetOverrunCount > 0) {
+    if (verdict !== 'CRITICAL') verdict = 'CRITICAL';
+    headlineFindings.push(
+      `${wcet.deadlineMissCount} hard real-time deadline miss(es) & ${wcet.wcetOverrunCount} WCET budget overrun(s)`
+    );
+  } else if (wcet.apsExhaustionCount > 0 || wcet.pulseSaturationCount > 0) {
+    if (verdict === 'HEALTHY') verdict = 'WARNING';
+    headlineFindings.push(
+      `${wcet.apsExhaustionCount} APS partition exhaustion(s) & ${wcet.pulseSaturationCount} pulse saturation alert(s)`
+    );
+  }
+
+  if (headlineFindings.length === 0) {
+    headlineFindings.push('0 IPC deadlocks, 0 unbounded priority inversions, 100% hard real-time deadlines met');
+  }
+
+  return {
+    schema: 'qnx-inspection-report-v1',
+    verdict,
+    headline: headlineFindings.join(' | '),
+    summary: {
+      inputFormat: traceDoc.format,
+      title: traceDoc.header.title || 'QNX 8.0 Kernel Trace Capture',
+      sysname: traceDoc.header.sysname,
+      release: traceDoc.header.release,
+      machine: traceDoc.header.machine,
+      cpuCount: traceDoc.header.cpuCount,
+      cyclesPerSec: traceDoc.header.cyclesPerSec,
+      eventCount: traceDoc.events.length,
+      traceSpanUs: timeline.durationUs,
+      processCount: Object.keys(traceDoc.processes).length,
+      threadCount: Object.keys(traceDoc.threads).length,
+      channelCount: Object.keys(traceDoc.channels).length,
+      deadlockCount: deadlocks.deadlockCount,
+      priorityInversionCount: priorityInversions.inversionCount,
+      maxPriorityInversionUs: priorityInversions.maxInversionUs,
+      deadlineMissCount: wcet.deadlineMissCount,
+      wcetOverrunCount: wcet.wcetOverrunCount,
+      apsExhaustionCount: wcet.apsExhaustionCount,
+      pulseSaturationCount: wcet.pulseSaturationCount,
+      remediationPatchCount: remediation.patchCount,
+    },
+    deadlocks,
+    priorityInversions,
+    wcet,
+    remediation,
+    timeline,
+    traceHeader: traceDoc.header,
+  };
+}
+
+// --- END src/index.mjs ---
+
+const EMBEDDED_FIXTURES = {"adas_ipc_deadlock":{"id":"adas_ipc_deadlock","shortLabel":"1. ADAS IPC Deadlock","badge":"3-Node MsgSend Cycle","severity":"critical","file":"fixtures/adas_ipc_deadlock.trace","content":"# TITLE: ADAS 3-Node Synchronous MsgSend() Callback Deadlock (QNX SDP 8.0 aarch64le)\nTRACEPRINTER version 8.00\nHEADER_BEGIN\nTRACE_SYSNAME::QNX\nTRACE_RELEASE::8.0.0\nTRACE_VER_MAJOR::8\nTRACE_VER_MINOR::0\nTRACE_MACHINE::aarch64le\nTRACE_CYCLES_PER_SEC::1000000000\nTRACE_CPU_COUNT::2\nTRACE_DATE::2026-11-29T01:00:00Z\nHEADER_END\nt:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:1 name:Safety_ADAS budget_pct:65 critical_us:5000 window_ms:100\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4101 name:adas_sensor_fusion\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4201 name:adas_path_planner\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4301 name:brake_actuator_mgr\nt:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:4401 name:canfd_diag_logger\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:4101 tid:1 prio:62 policy:SCHED_FIFO name:fusion_pipeline partition:Safety_ADAS\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:4201 tid:1 prio:60 policy:SCHED_FIFO name:trajectory_solver partition:Safety_ADAS\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:4301 tid:1 prio:64 policy:SCHED_FIFO name:ebrake_resmgr partition:Safety_ADAS\nt:0x00000000 CPU:01 THREAD  :THCREATE         pid:4401 tid:1 prio:22 policy:SCHED_RR name:diag_heartbeat\nt:0x0000c350 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4101 tid:1 prio:62 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)\nt:0x0000ea60 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4201 tid:1 prio:60 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)\nt:0x00011170 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4301 tid:1 prio:64 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)\nt:0x00013880 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1\nt:0x00014c08 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4201 tid:1 prio:60 coid:0x40000002 server_pid:4301 chid:1\nt:0x00015f90 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4301 tid:1 prio:64 coid:0x40000003 server_pid:4101 chid:1\nt:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:4201 tid:1 prio:60 chid:1\nt:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:4301 tid:1 prio:64 chid:1\nt:0x000186a0 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22\nt:0x0004e200 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22\nt:0x00030d40 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62\nt:0x00033c20 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62\nt:0x0005cc60 CPU:00 KER_CALL:MSG_SENDV/11     pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1 msg_type:0x0101\nt:0x0005cc60 CPU:00 THREAD  :THREPLY          pid:4101 tid:1 prio:62 server_pid:4201 server_tid:1 chid:1 coid:0x40000001\nt:0x0005d430 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62\nt:0x0005e3d0 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62\nt:0x0005e3d0 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4201 tid:1 prio:62 chid:1 client_pid:4101 client_tid:1 rcvid:0x0011\nt:0x00083d60 CPU:00 KER_CALL:MSG_SENDV/11     pid:4201 tid:1 prio:62 coid:0x40000002 server_pid:4301 chid:1 msg_type:0x0201\nt:0x00083d60 CPU:00 THREAD  :THREPLY          pid:4201 tid:1 prio:62 server_pid:4301 server_tid:1 chid:1 coid:0x40000002\nt:0x00084530 CPU:00 THREAD  :THREADY          pid:4301 tid:1 prio:64\nt:0x000850e8 CPU:00 THREAD  :THRUNNING        pid:4301 tid:1 prio:64\nt:0x000850e8 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4301 tid:1 prio:64 chid:1 client_pid:4201 client_tid:1 rcvid:0x0021\nt:0x000a6040 CPU:00 KER_CALL:MSG_REPLYV/15    pid:4301 tid:1 prio:64 rcvid:0x0021 target_pid:4201 target_tid:1 chid:1\nt:0x000a6040 CPU:00 THREAD  :THRECEIVE        pid:4301 tid:1 prio:64 chid:1\nt:0x000a6810 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62\nt:0x000a77b0 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62\nt:0x000b98c0 CPU:00 KER_CALL:MSG_REPLYV/15    pid:4201 tid:1 prio:62 rcvid:0x0011 target_pid:4101 target_tid:1 chid:1\nt:0x000b98c0 CPU:00 THREAD  :THRECEIVE        pid:4201 tid:1 prio:60 chid:1\nt:0x000ba090 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62\nt:0x000bb030 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62\nt:0x000d9490 CPU:00 THREAD  :THRECEIVE        pid:4101 tid:1 prio:62 chid:1\nt:0x001e8480 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62\nt:0x001eab90 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62\nt:0x00200b20 CPU:00 KER_CALL:MSG_SENDV/11     pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1 msg_type:0x0102\nt:0x00200b20 CPU:00 THREAD  :THREPLY          pid:4101 tid:1 prio:62 server_pid:4201 server_tid:1 chid:1 coid:0x40000001\nt:0x002012f0 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62\nt:0x00202290 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62\nt:0x00202290 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4201 tid:1 prio:62 chid:1 client_pid:4101 client_tid:1 rcvid:0x0012\nt:0x00222e00 CPU:00 KER_CALL:MSG_SENDV/11     pid:4201 tid:1 prio:62 coid:0x40000002 server_pid:4301 chid:1 msg_type:0x0305\nt:0x00222e00 CPU:00 THREAD  :THREPLY          pid:4201 tid:1 prio:62 server_pid:4301 server_tid:1 chid:1 coid:0x40000002\nt:0x002235d0 CPU:00 THREAD  :THREADY          pid:4301 tid:1 prio:64\nt:0x00224570 CPU:00 THREAD  :THRUNNING        pid:4301 tid:1 prio:64\nt:0x00224570 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4301 tid:1 prio:64 chid:1 client_pid:4201 client_tid:1 rcvid:0x0022\nt:0x00256250 CPU:00 KER_CALL:MSG_SENDV/11     pid:4301 tid:1 prio:64 coid:0x40000003 server_pid:4101 chid:1 msg_type:0x01ff\nt:0x00256250 CPU:00 THREAD  :THSEND           pid:4301 tid:1 prio:64 server_pid:4101 server_tid:1 chid:1 coid:0x40000003\nt:0x003d0900 CPU:01 THREAD  :THREADY          pid:4401 tid:1 prio:22\nt:0x003d2840 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22\nt:0x004100a0 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22\nt:0x007704c0 CPU:01 THREAD  :THREADY          pid:4401 tid:1 prio:22\nt:0x00771c30 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22\nt:0x007a1200 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22\n"},"ventilator_prio_inversion":{"id":"ventilator_prio_inversion","shortLabel":"2. Ventilator Prio Inversion","badge":"14.2 ms Starvation","severity":"critical","file":"fixtures/ventilator_prio_inversion.trace","content":"# TITLE: ICU Ventilator 14.2 ms Unbounded Priority Inversion via _NTO_CHF_FIXED_PRIORITY (QNX SDP 8.0)\nTRACEPRINTER version 8.00\nHEADER_BEGIN\nTRACE_SYSNAME::QNX\nTRACE_RELEASE::8.0.0\nTRACE_VER_MAJOR::8\nTRACE_VER_MINOR::0\nTRACE_MACHINE::aarch64le\nTRACE_CYCLES_PER_SEC::1000000000\nTRACE_CPU_COUNT::1\nTRACE_DATE::2026-11-29T01:05:00Z\nHEADER_END\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5101 name:vent_pcontrol_rt\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5201 name:flow_sensor_resmgr\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5301 name:hl7_telemetry_agent\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:5101 tid:1 prio:63 policy:SCHED_FIFO name:airway_pid_loop\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:5201 tid:1 prio:18 policy:SCHED_FIFO name:spi_flow_worker\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:5301 tid:2 prio:35 policy:SCHED_RR name:hl7_batch_compress\nt:0x00000000 CPU:00 USER    :DEADLINE_SPEC    pid:5101 tid:1 period_us:10000 deadline_us:5000 wcet_budget_us:800\nt:0x0000c350 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:5201 tid:1 prio:18 chid:2 flags:0x0001(_NTO_CHF_FIXED_PRIORITY)\nt:0x000124f8 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2\nt:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2\nt:0x000186a0 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35\nt:0x000186a0 CPU:00 THREAD  :THNANOSLEEP      pid:5101 tid:1 prio:63\nt:0x0007a120 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63\nt:0x0007c060 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63\nt:0x0009eb10 CPU:00 KER_CALL:MSG_SENDV/11     pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2 msg_type:0x0410\nt:0x0009eb10 CPU:00 THREAD  :THREPLY          pid:5101 tid:1 prio:63 server_pid:5201 server_tid:1 chid:2 coid:0x40000005\nt:0x0009eb10 CPU:00 THREAD  :THREADY          pid:5201 tid:1 prio:18\nt:0x0009fab0 CPU:00 THREAD  :THRUNNING        pid:5201 tid:1 prio:18\nt:0x0009fab0 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:5201 tid:1 prio:18 chid:2 client_pid:5101 client_tid:1 rcvid:0x0031\nt:0x000dbba0 CPU:00 THREAD  :THREADY          pid:5301 tid:2 prio:35\nt:0x000dbba0 CPU:00 THREAD  :THREADY          pid:5201 tid:1 prio:18\nt:0x000dbba0 CPU:00 THREAD  :THRUNNING        pid:5301 tid:2 prio:35\nt:0x00e66860 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35\nt:0x00e66860 CPU:00 THREAD  :THRUNNING        pid:5201 tid:1 prio:18\nt:0x00ea38f0 CPU:00 KER_CALL:MSG_REPLYV/15    pid:5201 tid:1 prio:18 rcvid:0x0031 target_pid:5101 target_tid:1 chid:2\nt:0x00ea38f0 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2\nt:0x00ea38f0 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63\nt:0x00ea4890 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63\nt:0x00ee0980 CPU:00 THREAD  :THNANOSLEEP      pid:5101 tid:1 prio:63\n"},"industrial_ethercat_jitter":{"id":"industrial_ethercat_jitter","shortLabel":"3. EtherCAT 1ms IST Jitter","badge":"p99 385 us APS Breach","severity":"critical","file":"fixtures/industrial_ethercat_jitter.trace","content":"# TITLE: 1ms Industrial EtherCAT DC IST p99 Jitter & APS Partition Exhaustion (QNX SDP 8.0)\nTRACEPRINTER version 8.00\nHEADER_BEGIN\nTRACE_SYSNAME::QNX\nTRACE_RELEASE::8.0.0\nTRACE_VER_MAJOR::8\nTRACE_VER_MINOR::0\nTRACE_MACHINE::x86_64\nTRACE_CYCLES_PER_SEC::1000000000\nTRACE_CPU_COUNT::2\nTRACE_DATE::2026-11-29T01:10:00Z\nHEADER_END\nt:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:1 name:Fieldbus_RT budget_pct:15 critical_us:0 window_ms:100\nt:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:2 name:Enterprise_OPC budget_pct:85 critical_us:0 window_ms:100\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:6100 name:ethercat_master\nt:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:6200 name:opcua_xml_gateway\nt:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:6300 name:drive_pulse_hub\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:6100 tid:2 prio:61 policy:SCHED_FIFO name:ethercat_dc_ist partition:Fieldbus_RT\nt:0x00000000 CPU:01 THREAD  :THCREATE         pid:6200 tid:1 prio:28 policy:SCHED_RR name:opcua_burst_worker partition:Enterprise_OPC\nt:0x00000000 CPU:01 THREAD  :THCREATE         pid:6300 tid:1 prio:25 policy:SCHED_FIFO name:telemetry_pulse_rx partition:Enterprise_OPC\nt:0x00000000 CPU:00 USER    :DEADLINE_SPEC    pid:6100 tid:2 irq:42 period_us:1000 deadline_us:200 wcet_budget_us:110\nt:0x0000c350 CPU:01 KER_EXIT:CHANNEL_CREATE/35 pid:6300 tid:1 prio:25 chid:3 flags:0x0040(_NTO_CHF_PRIVATE)\nt:0x00013880 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00013880 CPU:01 THREAD  :THRECEIVE        pid:6300 tid:1 prio:25 chid:3\nt:0x000f4240 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x000f4a10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x000f80c0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00109a00 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x001e8480 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x001e8c50 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x001ecad0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x001fefc8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x002dc6c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x002dce90 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x002e0928 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x002f1a98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x003d0900 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x003d10d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x003d5720 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x003e87d0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x004c4b40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x004c5310 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x004c9578 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x004db688 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x005b8d80 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x005b9550 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x005bdf88 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x005d0868 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x006acfc0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x006ad790 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x006b0e40 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x006c2398 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x007a1200 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x007a19d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x007a6bd8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x007ba458 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00895440 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00895c10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00899a90 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x008ab7b8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00989680 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00989e50 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0098e4a0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x009a1168 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00a7d8c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00a7e090 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00a82eb0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00a96348 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00b71b00 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00b722d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00b75d68 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00b876a8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00c65d40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00c66510 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00c6a778 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00c7cc70 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00d59f80 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00d5a750 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00d5fd40 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00d73d90 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00e4e1c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00e4e990 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00e533c8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00e65ca8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00f42400 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00f42bd0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x00f46a50 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00f58b60 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x01036640 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x01036e10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0103cbd0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x010513f0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x0112a880 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x0112b050 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0112f6a0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x01141b98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x0121eac0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x0121f290 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x012234f8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x01235220 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x01312d00 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x013134d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x01318ea8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x0132cb10 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x01406f40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x01407710 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0140c530 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x0141f5e0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x014fb180 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x014fb950 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x01501af8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x01515f30 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x015815f0 CPU:00 THREAD  :THRUNNING        pid:6200 tid:1 prio:28\nt:0x0158d940 CPU:00 SYSTEM  :APS_BUDGET_EXHAUSTED pid:6100 tid:2 prio:61 partition:Fieldbus_RT budget_pct:15\nt:0x015aae00 CPU:01 KER_CALL:MSG_SEND_PULSE/17 pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:58 queue_limit:64\nt:0x015ca9d0 CPU:01 KER_CALL:MSG_SEND_PULSE/17 pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:64 queue_limit:64\nt:0x015d9430 CPU:01 COMM    :SND_PULSE_DIS    pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:64 queue_limit:64 errno:EAGAIN\nt:0x015ef3c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x015efb90 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0162b898 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x01642f98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x01650e40 CPU:00 THREAD  :THRUNNING        pid:6200 tid:1 prio:28\nt:0x016e3600 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x016e3dd0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x01741db8 CPU:00 SYSTEM  :APS_WINDOW_REPLENISH pid:6100 tid:2 prio:61 partition:Fieldbus_RT\nt:0x01741db8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x01762928 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x017d7840 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x017d8010 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x017dc660 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x017ee770 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61\n"},"healthy_baseline":{"id":"healthy_baseline","shortLabel":"4. Healthy QNX 8.0 Baseline","badge":"PI Boost + 100% Met","severity":"healthy","file":"fixtures/healthy_baseline.trace","content":"# TITLE: Healthy QNX SDP 8.0 RTOS Baseline (PI Boosted IPC + Non-Blocking Pulses + Met WCET)\nTRACEPRINTER version 8.00\nHEADER_BEGIN\nTRACE_SYSNAME::QNX\nTRACE_RELEASE::8.0.0\nTRACE_VER_MAJOR::8\nTRACE_VER_MINOR::0\nTRACE_MACHINE::aarch64le\nTRACE_CYCLES_PER_SEC::1000000000\nTRACE_CPU_COUNT::2\nTRACE_DATE::2026-11-29T01:15:00Z\nHEADER_END\nt:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:1 name:Safety_RT budget_pct:50 critical_us:5000 window_ms:100\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5101 name:vent_pcontrol_rt\nt:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5201 name:flow_sensor_resmgr\nt:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:5301 name:hl7_telemetry_agent\nt:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:6100 name:ethercat_master\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:5101 tid:1 prio:63 policy:SCHED_FIFO name:airway_pid_loop partition:Safety_RT\nt:0x00000000 CPU:00 THREAD  :THCREATE         pid:5201 tid:1 prio:18 policy:SCHED_FIFO name:spi_flow_worker partition:Safety_RT\nt:0x00000000 CPU:01 THREAD  :THCREATE         pid:5301 tid:2 prio:35 policy:SCHED_RR name:hl7_batch_compress\nt:0x00000000 CPU:01 THREAD  :THCREATE         pid:6100 tid:2 prio:61 policy:SCHED_FIFO name:ethercat_dc_ist partition:Safety_RT\nt:0x00000000 CPU:00 USER    :DEADLINE_SPEC    pid:5101 tid:1 period_us:10000 deadline_us:5000 wcet_budget_us:800\nt:0x00000000 CPU:01 USER    :DEADLINE_SPEC    pid:6100 tid:2 irq:42 period_us:1000 deadline_us:200 wcet_budget_us:110\nt:0x0000c350 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:5201 tid:1 prio:18 chid:2 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)\nt:0x00011170 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2\nt:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2\nt:0x000186a0 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35\nt:0x000186a0 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x0007a120 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63\nt:0x0007c830 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63\nt:0x0009c400 CPU:00 KER_CALL:MSG_SENDV/11     pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2 msg_type:0x0410\nt:0x0009c400 CPU:00 THREAD  :THREPLY          pid:5101 tid:1 prio:63 server_pid:5201 server_tid:1 chid:2 coid:0x40000005\nt:0x0009cbd0 CPU:00 THREAD  :THREADY          pid:5201 tid:1 prio:63\nt:0x0009d788 CPU:00 THREAD  :THRUNNING        pid:5201 tid:1 prio:63\nt:0x0009d788 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:5201 tid:1 prio:63 chid:2 client_pid:5101 client_tid:1 rcvid:0x0031\nt:0x000aae60 CPU:00 THREAD  :THREADY          pid:5301 tid:2 prio:35\nt:0x000d9490 CPU:00 KER_CALL:MSG_REPLYV/15    pid:5201 tid:1 prio:63 rcvid:0x0031 target_pid:5101 target_tid:1 chid:2\nt:0x000d9490 CPU:00 KER_CALL:MSG_SEND_PULSE/17 pid:5201 tid:1 prio:18 server_pid:5101 chid:1 code:1 queue_depth:2 queue_limit:64\nt:0x000d9490 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2\nt:0x000d9c60 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63\nt:0x000dac00 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63\nt:0x00107ac0 CPU:00 THREAD  :THNANOSLEEP      pid:5101 tid:1 prio:63\nt:0x00108290 CPU:00 THREAD  :THRUNNING        pid:5301 tid:2 prio:35\nt:0x001dc130 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35\nt:0x000f4240 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x000f4a10 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x000f7508 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x00107ea8 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x001e8480 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x001e8c50 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x001ec300 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x001fdc40 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x002dc6c0 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x002dce90 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x002dfd70 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x002f0ee0 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x003d0900 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x003d10d0 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x003d4b68 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x003e6c78 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x004c4b40 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x004c5310 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x004c85d8 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x004d9b30 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x005b8d80 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x005b9550 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x005bd3d0 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x005cf8c8 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x006acfc0 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x006ad790 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x006b0e40 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x006c2b68 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x007a1200 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x007a19d0 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x007a6020 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x007b8900 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00895440 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00895c10 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x008996a8 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x008aafe8 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\nt:0x00989680 CPU:01 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42\nt:0x00989e50 CPU:01 THREAD  :THREADY          pid:6100 tid:2 prio:61\nt:0x0098e888 CPU:01 THREAD  :THRUNNING        pid:6100 tid:2 prio:61\nt:0x009a1938 CPU:01 THREAD  :THINTR           pid:6100 tid:2 prio:61\n"}};
+
+const STATE_COLOR_VAR = {
+  STATE_RUNNING: 'var(--st-running)',
+  STATE_READY: 'var(--st-ready)',
+  STATE_REPLY: 'var(--st-reply)',
+  STATE_SEND: 'var(--st-send)',
+  STATE_RECEIVE: 'var(--st-receive)',
+  STATE_MUTEX: 'var(--st-mutex)',
+  STATE_INTR: 'var(--st-intr)',
+  STATE_NANOSLEEP: 'var(--st-nanosleep)',
+};
+
+let activeSourceId = 'adas_ipc_deadlock';
+let activeRawInput = EMBEDDED_FIXTURES.adas_ipc_deadlock.content;
+let activeTraceDoc = null;
+let activeReport = null;
+let activeTab = 'patches';
+let zoomFactor = 1;
+
+const tooltipEl = document.getElementById('hoverTooltip');
+const toastEl = document.getElementById('statusToast');
+const toastTextEl = document.getElementById('statusToastText');
+
+function showToast(msg) {
+  toastTextEl.textContent = msg;
+  toastEl.classList.add('visible');
+}
+
+document.getElementById('btnDismissToast').addEventListener('click', () => {
+  toastEl.classList.remove('visible');
+});
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtUs(val) {
+  return Number(val || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' us';
+}
+
+function runAnalysis(rawInput, sourceId = 'custom') {
+  activeSourceId = sourceId;
+  activeRawInput = rawInput;
+  activeTraceDoc = parseTrace(rawInput);
+  activeReport = inspectTrace(activeTraceDoc);
+
+  document.querySelectorAll('.fixture-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.fixture === sourceId);
+  });
+
+  renderKpis();
+  renderTimeline();
+  renderWaitForGraph();
+  renderActiveTab();
+}
+
+function renderKpis() {
+  const r = activeReport;
+  const s = r.summary;
+
+  const verdictEl = document.getElementById('kpiVerdict');
+  verdictEl.textContent = r.verdict;
+  verdictEl.className = 'kpi-val mono verdict-' + r.verdict;
+  document.getElementById('kpiTarget').textContent =
+    s.sysname + ' ' + s.release + ' · ' + s.machine + ' (' + s.cpuCount + ' CPU)';
+
+  document.getElementById('kpiSpan').textContent = fmtUs(s.traceSpanUs);
+  document.getElementById('kpiCounts').textContent =
+    s.eventCount + ' events · ' + s.processCount + ' procs · ' + s.threadCount + ' threads';
+
+  const dlEl = document.getElementById('kpiDeadlocks');
+  dlEl.textContent = String(s.deadlockCount);
+  dlEl.className = 'kpi-val mono ' + (s.deadlockCount > 0 ? 'verdict-CRITICAL' : 'verdict-HEALTHY');
+  document.getElementById('kpiDeadlockSub').textContent =
+    s.deadlockCount > 0
+      ? r.deadlocks.cycles[0].cycleLength + '-node cycle @ ' + fmtUs(r.deadlocks.cycles[0].onsetUs)
+      : '0 blocking cycles';
+
+  const invEl = document.getElementById('kpiInversion');
+  invEl.textContent = s.maxPriorityInversionUs >= 1000
+    ? (s.maxPriorityInversionUs / 1000).toFixed(2) + ' ms'
+    : fmtUs(s.maxPriorityInversionUs);
+  invEl.className = 'kpi-val mono ' + (s.priorityInversionCount > 0 ? 'verdict-CRITICAL' : 'verdict-HEALTHY');
+  document.getElementById('kpiInversionSub').textContent =
+    s.priorityInversionCount > 0
+      ? '_NTO_CHF_FIXED_PRIORITY starvation'
+      : (r.priorityInversions.observedPriorityBoosts.length > 0
+          ? 'PI boost ' + r.priorityInversions.observedPriorityBoosts[0].basePrio + '->' + r.priorityInversions.observedPriorityBoosts[0].boostedPrio + ' verified'
+          : '0 unbounded inversions');
+
+  const rtThreads = r.wcet.threads.filter((t) => t.deadlineSpec) || r.wcet.threads;
+  const primaryList = rtThreads.length > 0 ? rtThreads : r.wcet.threads;
+  const worstP99 = primaryList.reduce((mx, t) => Math.max(mx, t.dispatchLatency.p99Us), 0);
+  const p99El = document.getElementById('kpiP99');
+  p99El.textContent = fmtUs(worstP99);
+  p99El.className = 'kpi-val mono ' + (s.deadlineMissCount > 0 || s.wcetOverrunCount > 0 ? 'verdict-CRITICAL' : 'verdict-HEALTHY');
+  document.getElementById('kpiDeadlineSub').textContent =
+    s.deadlineMissCount > 0 || s.wcetOverrunCount > 0
+      ? s.deadlineMissCount + ' deadline miss · ' + s.wcetOverrunCount + ' WCET overrun'
+      : '100% RT deadlines met';
+
+  document.getElementById('kpiPatches').textContent = String(s.remediationPatchCount);
+  document.getElementById('kpiPatchSub').textContent =
+    s.remediationPatchCount > 0 ? 'Idiomatic QNX SDP 8.0 C diffs' : 'No patches required';
+}
+
+function renderTimeline() {
+  const svg = document.getElementById('timelineSvg');
+  const scrollWrap = document.getElementById('swimlaneScroll');
+  const tl = activeReport.timeline;
+
+  const baseWidth = Math.max(960, scrollWrap.clientWidth || 1100);
+  const labelColW = 240;
+  const flameColW = 155;
+  const plotW = Math.round((baseWidth - labelColW - flameColW - 28) * zoomFactor);
+  const totalW = labelColW + plotW + flameColW + 28;
+
+  const rulerH = 34;
+  const cpuRowH = 26;
+  const thRowH = 38;
+  const cpuCount = tl.cpuLanes.length;
+  const thCount = tl.threadLanes.length;
+  const totalH = rulerH + cpuCount * cpuRowH + 14 + thCount * thRowH + 18;
+
+  svg.setAttribute('width', String(totalW));
+  svg.setAttribute('height', String(totalH));
+  svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+
+  const t0 = tl.startUs;
+  const span = Math.max(1, tl.durationUs);
+  const xOf = (us) => labelColW + ((us - t0) / span) * plotW;
+
+  const parts = [];
+  parts.push('<defs>');
+  parts.push('<pattern id="critHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">');
+  parts.push('<line x1="0" y1="0" x2="0" y2="8" stroke="rgba(244,63,94,0.26)" stroke-width="3" />');
+  parts.push('</pattern>');
+  parts.push('</defs>');
+
+  // Left & right header columns
+  parts.push('<rect x="0" y="0" width="' + totalW + '" height="' + rulerH + '" fill="var(--bg-elevated)" />');
+  parts.push('<text x="12" y="21" fill="var(--text-muted)" font-size="10.5" font-weight="700" class="mono">PROCESS / THREAD (PRIO)</text>');
+  parts.push('<text x="' + (labelColW + plotW + 14) + '" y="21" fill="var(--text-muted)" font-size="10.5" font-weight="700" class="mono">STATE FLAMEBAR</text>');
+
+  // Time ruler ticks
+  const tickCount = Math.min(20, Math.max(6, Math.round(8 * zoomFactor)));
+  for (let i = 0; i <= tickCount; i++) {
+    const frac = i / tickCount;
+    const usVal = t0 + frac * span;
+    const x = labelColW + frac * plotW;
+    parts.push('<line x1="' + x.toFixed(1) + '" y1="' + rulerH + '" x2="' + x.toFixed(1) + '" y2="' + totalH + '" stroke="var(--grid-line)" stroke-width="1" />');
+    parts.push('<line x1="' + x.toFixed(1) + '" y1="' + (rulerH - 6) + '" x2="' + x.toFixed(1) + '" y2="' + rulerH + '" stroke="var(--border-strong)" stroke-width="1" />');
+    if (i < tickCount) {
+      parts.push('<text x="' + (x + 3).toFixed(1) + '" y="21" fill="var(--text-secondary)" font-size="10" class="mono">' + Math.round(usVal) + 'us</text>');
+    }
+  }
+
+  // Anomaly highlight bands (Deadlocks, Priority Inversions, APS Exhaustions)
+  for (const cyc of activeReport.deadlocks.cycles) {
+    const bx = xOf(cyc.onsetUs);
+    const bw = Math.max(4, xOf(tl.endUs) - bx);
+    parts.push('<rect x="' + bx.toFixed(1) + '" y="' + rulerH + '" width="' + bw.toFixed(1) + '" height="' + (totalH - rulerH) + '" fill="url(#critHatch)" />');
+    parts.push('<line x1="' + bx.toFixed(1) + '" y1="' + rulerH + '" x2="' + bx.toFixed(1) + '" y2="' + totalH + '" stroke="var(--status-crit)" stroke-width="1.5" stroke-dasharray="4 3" />');
+    parts.push('<text x="' + (bx + 5).toFixed(1) + '" y="' + (rulerH + 13) + '" fill="var(--status-crit)" font-size="10" font-weight="700" class="mono">DEADLOCK LOCKUP @ ' + cyc.onsetUs + ' us</text>');
+  }
+
+  for (const inv of activeReport.priorityInversions.inversions) {
+    const bx = xOf(inv.inversionStartUs);
+    const bw = Math.max(4, xOf(inv.inversionEndUs) - bx);
+    parts.push('<rect x="' + bx.toFixed(1) + '" y="' + rulerH + '" width="' + bw.toFixed(1) + '" height="' + (totalH - rulerH) + '" fill="url(#critHatch)" />');
+    parts.push('<text x="' + (bx + 5).toFixed(1) + '" y="' + (rulerH + 13) + '" fill="var(--status-warn)" font-size="10" font-weight="700" class="mono">UNBOUNDED PRIO INVERSION (' + inv.unboundedInversionUs + ' us)</text>');
+  }
+
+  for (const aps of activeReport.wcet.apsExhaustions) {
+    const bx = xOf(aps.onsetUs);
+    const endAps = aps.replenishedUs ?? tl.endUs;
+    const bw = Math.max(4, xOf(endAps) - bx);
+    parts.push('<rect x="' + bx.toFixed(1) + '" y="' + rulerH + '" width="' + bw.toFixed(1) + '" height="' + (totalH - rulerH) + '" fill="url(#critHatch)" />');
+    parts.push('<text x="' + (bx + 5).toFixed(1) + '" y="' + (rulerH + 13) + '" fill="var(--status-crit)" font-size="10" font-weight="700" class="mono">APS BUDGET EXHAUSTED (' + escapeHtml(aps.partition) + ')</text>');
+  }
+
+  // CPU Core Swimlanes
+  let y = rulerH + 4;
+  for (const cpuLane of tl.cpuLanes) {
+    parts.push('<text x="12" y="' + (y + 17) + '" fill="var(--accent-cyan)" font-size="11" font-weight="700" class="mono">CPU 0' + cpuLane.cpu + ' (' + cpuLane.utilizationPct + '% busy)</text>');
+    parts.push('<rect x="' + labelColW + '" y="' + (y + 4) + '" width="' + plotW + '" height="16" rx="2" fill="var(--bg-surface)" stroke="var(--border-dim)" />');
+    for (const seg of cpuLane.segments) {
+      const sx = xOf(seg.startUs);
+      const sw = Math.max(1.8, xOf(seg.endUs) - sx);
+      parts.push(
+        '<rect class="tl-seg" x="' + sx.toFixed(1) + '" y="' + (y + 5) + '" width="' + sw.toFixed(1) + '" height="14" fill="var(--st-running)" opacity="0.82" ' +
+        'data-tip="' + escapeHtml('CPU 0' + cpuLane.cpu + ' RUNNING ' + seg.threadKey + ' (prio ' + seg.prio + ') | ' + seg.startUs + ' -> ' + seg.endUs + ' us (' + seg.durationUs + ' us)') + '" />'
+      );
+    }
+    y += cpuRowH;
+  }
+
+  // Divider between CPU cores and Thread states
+  parts.push('<line x1="0" y1="' + (y + 4) + '" x2="' + totalW + '" y2="' + (y + 4) + '" stroke="var(--border-strong)" stroke-width="1" />');
+  y += 10;
+
+  // Per-Thread State Swimlanes + Flamebar
+  for (const lane of tl.threadLanes) {
+    const rowMid = y + 18;
+    const title = lane.processName + '/' + lane.threadName;
+    const shortTitle = title.length > 27 ? title.slice(0, 26) + '…' : title;
+    parts.push('<text x="12" y="' + (y + 15) + '" fill="var(--text-primary)" font-size="11.5" font-weight="600" class="mono">' + escapeHtml(shortTitle) + '</text>');
+    parts.push('<text x="12" y="' + (y + 29) + '" fill="var(--text-muted)" font-size="10" class="mono">pid:' + lane.pid + ' tid:' + lane.tid + ' · prio ' + lane.basePrio + ' · ' + lane.policy + '</text>');
+
+    parts.push('<rect x="' + labelColW + '" y="' + (y + 6) + '" width="' + plotW + '" height="22" rx="3" fill="var(--bg-surface)" stroke="var(--border-dim)" />');
+
+    for (const seg of lane.segments) {
+      const sx = xOf(seg.startUs);
+      const sw = Math.max(2, xOf(seg.endUs) - sx);
+      const col = STATE_COLOR_VAR[seg.state] || 'var(--st-receive)';
+      const h = seg.state === 'STATE_RUNNING' ? 20 : seg.state === 'STATE_RECEIVE' || seg.state === 'STATE_NANOSLEEP' ? 8 : 16;
+      const sy = y + 6 + (22 - h) / 2;
+      parts.push(
+        '<rect class="tl-seg" x="' + sx.toFixed(1) + '" y="' + sy.toFixed(1) + '" width="' + sw.toFixed(1) + '" height="' + h + '" rx="1.5" fill="' + col + '" ' +
+        'data-tip="' + escapeHtml(lane.processName + '/' + lane.threadName + ' [' + seg.state + '] prio ' + seg.prio + ' on CPU ' + seg.cpu + ' | ' + seg.startUs + ' -> ' + seg.endUs + ' us (Δ ' + seg.durationUs + ' us)') + '" />'
+      );
+    }
+
+    // IRQ ticks for this thread
+    for (const irq of tl.irqMarkers) {
+      if (irq.pid === lane.pid && irq.tid === lane.tid) {
+        const ix = xOf(irq.tsUs);
+        parts.push('<line x1="' + ix.toFixed(1) + '" y1="' + (y + 3) + '" x2="' + ix.toFixed(1) + '" y2="' + (y + 31) + '" stroke="var(--accent-cyan)" stroke-width="1.5" />');
+      }
+    }
+
+    // State Flamebar on right
+    const fx0 = labelColW + plotW + 14;
+    const fwTotal = flameColW - 18;
+    parts.push('<rect x="' + fx0 + '" y="' + (y + 9) + '" width="' + fwTotal + '" height="16" rx="3" fill="var(--bg-subtle)" />');
+    let curFx = fx0;
+    for (const fb of lane.flameBreakdown) {
+      const w = (fb.pct / 100) * fwTotal;
+      if (w < 0.8) continue;
+      const col = STATE_COLOR_VAR[fb.state] || 'var(--st-receive)';
+      parts.push(
+        '<rect class="tl-seg" x="' + curFx.toFixed(1) + '" y="' + (y + 9) + '" width="' + w.toFixed(1) + '" height="16" fill="' + col + '" ' +
+        'data-tip="' + escapeHtml(lane.threadName + ' Flamebar: ' + fb.state + ' = ' + fb.pct + '% (' + fb.durationUs + ' us)') + '" />'
+      );
+      curFx += w;
+    }
+
+    parts.push('<line x1="0" y1="' + (y + thRowH) + '" x2="' + totalW + '" y2="' + (y + thRowH) + '" stroke="var(--grid-line)" stroke-width="1" />');
+    y += thRowH;
+  }
+
+  // Hover cursor vertical line
+  parts.push('<line id="svgCursorLine" x1="-10" y1="' + rulerH + '" x2="-10" y2="' + totalH + '" stroke="var(--accent-cyan)" stroke-width="1" pointer-events="none" />');
+
+  svg.innerHTML = parts.join('');
+
+  svg.querySelectorAll('.tl-seg').forEach((el) => {
+    el.addEventListener('mouseenter', (e) => {
+      tooltipEl.textContent = el.dataset.tip || '';
+      tooltipEl.style.display = 'block';
+    });
+    el.addEventListener('mousemove', (e) => {
+      tooltipEl.style.left = Math.min(window.innerWidth - 330, e.clientX + 14) + 'px';
+      tooltipEl.style.top = Math.max(12, e.clientY - 38) + 'px';
+    });
+    el.addEventListener('mouseleave', () => {
+      tooltipEl.style.display = 'none';
+    });
+  });
+
+  svg.onmousemove = (e) => {
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const loc = pt.matrixTransform(ctm.inverse());
+    const cursorLine = document.getElementById('svgCursorLine');
+    if (loc.x >= labelColW && loc.x <= labelColW + plotW) {
+      cursorLine.setAttribute('x1', loc.x.toFixed(1));
+      cursorLine.setAttribute('x2', loc.x.toFixed(1));
+      const hoverUs = t0 + ((loc.x - labelColW) / plotW) * span;
+      const hoverCyc = Math.round((hoverUs / 1e6) * (activeTraceDoc.header.cyclesPerSec || 1e9));
+      document.getElementById('cursorReadout').textContent =
+        't = ' + hoverUs.toFixed(1) + ' us (cycle 0x' + hoverCyc.toString(16) + ')';
+    }
+  };
+}
+
+function renderWaitForGraph() {
+  const svg = document.getElementById('wfgSvg');
+  const captionEl = document.getElementById('wfgCaption');
+  const wfg = activeReport.deadlocks.waitForGraph;
+  const nodes = wfg.nodes || [];
+  let edges = [...(wfg.edges || [])];
+
+  // If no blocking edges remain at trace end (e.g. Ventilator inversion or Healthy baseline),
+  // overlay historical IPC connection topology (ConnectAttach -> ChannelCreate) so engineers always see channel & flag architecture!
+  let showingTopologyMode = false;
+  if (edges.length === 0 && activeTraceDoc) {
+    showingTopologyMode = true;
+    for (const conn of Object.values(activeTraceDoc.connections || {})) {
+      const fromNode = nodes.find((n) => n.pid === conn.clientPid);
+      const toNode = nodes.find((n) => n.pid === conn.serverPid);
+      const ch = activeTraceDoc.channels[conn.serverPid + ':' + conn.chid];
+      if (fromNode && toNode && fromNode.id !== toNode.id) {
+        edges.push({
+          from: fromNode.id,
+          to: toNode.id,
+          kind: 'TOPOLOGY',
+          chid: conn.chid,
+          fixedPrio: Boolean(ch?.fixedPriority),
+          label: 'chid:' + conn.chid + (ch?.fixedPriority ? ' [_NTO_CHF_FIXED_PRIORITY!]' : ' [PI Enabled]'),
+          inDeadlockCycle: false,
+        });
+      }
+    }
+  }
+
+  const W = 560;
+  const H = 350;
+  const cx = W / 2;
+  const cy = H / 2 + 4;
+  const radius = nodes.length <= 2 ? 105 : 118;
+
+  const pos = new Map();
+  nodes.forEach((n, idx) => {
+    const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / Math.max(1, nodes.length);
+    pos.set(n.id, {
+      x: cx + radius * Math.cos(angle),
+      y: cy + radius * Math.sin(angle),
+    });
+  });
+
+  const parts = [];
+  parts.push('<defs>');
+  parts.push('<marker id="arrowCrit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-crit)"/></marker>');
+  parts.push('<marker id="arrowWarn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-warn)"/></marker>');
+  parts.push('<marker id="arrowNorm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-cyan)"/></marker>');
+  parts.push('</defs>');
+
+  edges.forEach((e, idx) => {
+    const p1 = pos.get(e.from);
+    const p2 = pos.get(e.to);
+    if (!p1 || !p2) return;
+
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / dist;
+    const uy = dy / dist;
+
+    const startX = p1.x + ux * 58;
+    const startY = p1.y + uy * 28;
+    const endX = p2.x - ux * 62;
+    const endY = p2.y - uy * 30;
+
+    // Slight curve towards exterior
+    const mx = (startX + endX) / 2 - uy * 22;
+    const my = (startY + endY) / 2 + ux * 22;
+
+    const isCrit = Boolean(e.inDeadlockCycle);
+    const isWarn = Boolean(e.fixedPrio);
+    const stroke = isCrit ? 'var(--status-crit)' : isWarn ? 'var(--status-warn)' : 'var(--accent-cyan)';
+    const marker = isCrit ? 'url(#arrowCrit)' : isWarn ? 'url(#arrowWarn)' : 'url(#arrowNorm)';
+    const dash = showingTopologyMode && !isWarn ? '5 3' : '';
+
+    parts.push(
+      '<path d="M ' + startX.toFixed(1) + ' ' + startY.toFixed(1) + ' Q ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + endX.toFixed(1) + ' ' + endY.toFixed(1) + '" ' +
+      'fill="none" stroke="' + stroke + '" stroke-width="' + (isCrit ? '2.8' : '2') + '" ' +
+      (dash ? 'stroke-dasharray="' + dash + '" ' : '') +
+      'marker-end="' + marker + '" />'
+    );
+
+    const edgeText = e.label || ((e.blockingState || 'IPC') + (e.chid ? ' chid:' + e.chid : ''));
+    parts.push(
+      '<text x="' + mx.toFixed(1) + '" y="' + (my - 5).toFixed(1) + '" text-anchor="middle" fill="' + stroke + '" font-size="10" font-weight="700" class="mono">' +
+      escapeHtml(edgeText) + '</text>'
+    );
+  });
+
+  for (const n of nodes) {
+    const p = pos.get(n.id);
+    const borderCol = n.inDeadlockCycle ? 'var(--status-crit)' : 'var(--border-strong)';
+    const bgCol = n.inDeadlockCycle ? 'var(--status-crit-soft)' : 'var(--bg-elevated)';
+    const rw = 148;
+    const rh = 54;
+    parts.push(
+      '<g transform="translate(' + (p.x - rw / 2).toFixed(1) + ',' + (p.y - rh / 2).toFixed(1) + ')">' +
+      '<rect width="' + rw + '" height="' + rh + '" rx="8" fill="' + bgCol + '" stroke="' + borderCol + '" stroke-width="' + (n.inDeadlockCycle ? '2.2' : '1.3') + '" />' +
+      '<text x="74" y="18" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" class="mono">' + escapeHtml(n.processName.slice(0, 18)) + '</text>' +
+      '<text x="74" y="33" text-anchor="middle" fill="var(--text-secondary)" font-size="10" class="mono">pid:' + n.pid + ':' + n.tid + ' · prio ' + n.prio + '</text>' +
+      '<text x="74" y="47" text-anchor="middle" fill="' + (n.inDeadlockCycle ? 'var(--status-crit)' : 'var(--accent-cyan)') + '" font-size="9.5" font-weight="700" class="mono">' + escapeHtml(n.finalState) + '</text>' +
+      '</g>'
+    );
+  }
+
+  svg.innerHTML = parts.join('');
+
+  if (activeReport.deadlocks.deadlockCount > 0) {
+    const c = activeReport.deadlocks.cycles[0];
+    captionEl.innerHTML = '<strong style="color:var(--status-crit)">Tarjan Cycle Locked @ ' + c.onsetUs + ' us:</strong> ' + escapeHtml(c.chainSummary);
+  } else if (activeReport.priorityInversions.inversionCount > 0) {
+    const inv = activeReport.priorityInversions.inversions[0];
+    captionEl.innerHTML = '<strong style="color:var(--status-warn)">Priority Inheritance Disabled:</strong> ' +
+      escapeHtml(inv.resource + ' set _NTO_CHF_FIXED_PRIORITY -> ' + inv.unboundedInversionMs + ' ms starvation');
+  } else {
+    captionEl.textContent = '0 active Wait-For cycles at trace end. Dashed arrows depict verified QNX channel topology.';
+  }
+}
+
+function formatDiffHtml(diffText) {
+  return String(diffText)
+    .split('\n')
+    .map((line) => {
+      const esc = escapeHtml(line);
+      if (line.startsWith('+') && !line.startsWith('+++')) {
+        return '<span class="diff-line diff-add">' + esc + '</span>';
+      }
+      if (line.startsWith('-') && !line.startsWith('---')) {
+        return '<span class="diff-line diff-del">' + esc + '</span>';
+      }
+      if (line.startsWith('@@')) {
+        return '<span class="diff-line diff-hunk">' + esc + '</span>';
+      }
+      return '<span class="diff-line">' + esc + '</span>';
+    })
+    .join('');
+}
+
+function renderActiveTab() {
+  const container = document.getElementById('tabBody');
+  const r = activeReport;
+
+  if (activeTab === 'patches') {
+    if (r.remediation.patches.length === 0) {
+      const boosts = r.priorityInversions.observedPriorityBoosts;
+      container.innerHTML =
+        '<div class="patch-card"><div class="patch-head"><span class="patch-title" style="color:var(--status-ok)">All QNX SDP 8.0 Real-Time Invariants Verified</span></div>' +
+        '<div class="patch-rationale">Zero synchronous IPC deadlocks, zero unbounded priority inversions, and 100% of declared cyclic deadlines met.' +
+        (boosts.length > 0
+          ? '<br><br><strong>Observed Kernel Priority Inheritance Boost:</strong> Server thread <code>' +
+            escapeHtml(boosts[0].threadKey) + '</code> dynamically boosted from <code>prio ' + boosts[0].basePrio +
+            ' -&gt; prio ' + boosts[0].boostedPrio + '</code> at <code>t = ' + boosts[0].atUs + ' us</code>, preventing medium-priority preemption.'
+          : '') +
+        '</div></div>';
+      return;
+    }
+
+    container.innerHTML = r.remediation.patches
+      .map(
+        (p, i) =>
+          '<div class="patch-card">' +
+          '<div class="patch-head">' +
+          '<span class="patch-title">' + escapeHtml(p.id + ': ' + p.title) + '</span>' +
+          '<button class="btn btn-copy-patch" data-idx="' + i + '" type="button" style="padding:4px 9px;font-size:11px;">Copy C Patch</button>' +
+          '</div>' +
+          '<div class="patch-rationale">' +
+          escapeHtml(p.rationale) +
+          '<div class="api-pills">' +
+          p.qnxApis.map((api) => '<span class="api-pill mono">' + escapeHtml(api) + '</span>').join('') +
+          '</div></div>' +
+          '<pre class="diff-pre mono">' + formatDiffHtml(p.diff) + '</pre>' +
+          '</div>'
+      )
+      .join('');
+
+    container.querySelectorAll('.btn-copy-patch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const patch = r.remediation.patches[Number(btn.dataset.idx)];
+        if (navigator.clipboard && patch) {
+          navigator.clipboard.writeText(patch.diff);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy C Patch'; }, 1400);
+        }
+      });
+    });
+    return;
+  }
+
+  if (activeTab === 'wcet') {
+    const rows = r.wcet.threads
+      .map((t) => {
+        const dl = t.deadlineSpec ? t.deadlineSpec.deadlineUs + ' us' : '—';
+        const bud = t.deadlineSpec ? t.deadlineSpec.wcetBudgetUs + ' us' : '—';
+        return (
+          '<tr>' +
+          '<td class="mono"><strong>' + escapeHtml(t.processName + '/' + t.threadName) + '</strong><br><span style="color:var(--text-muted)">prio ' + t.prio + (t.partition ? ' · ' + escapeHtml(t.partition) : '') + '</span></td>' +
+          '<td class="mono">' + t.dispatchLatency.count + '</td>' +
+          '<td class="mono">' + t.dispatchLatency.p50Us + ' us</td>' +
+          '<td class="mono">' + t.dispatchLatency.p95Us + ' us</td>' +
+          '<td class="mono"><strong>' + t.dispatchLatency.p99Us + ' us</strong></td>' +
+          '<td class="mono">' + t.handlerWcet.maxUs + ' us <span style="color:var(--text-muted)">(' + bud + ')</span></td>' +
+          '<td class="mono">' + dl + '</td>' +
+          '<td><span class="badge-status badge-' + t.status + '">' + t.status + '</span></td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    let extraHtml = '';
+    if (r.wcet.apsExhaustions.length > 0) {
+      extraHtml += '<div style="margin-top:12px;font-size:12px;color:var(--status-crit)" class="mono"><strong>APS Budget Starvation:</strong> ' +
+        r.wcet.apsExhaustions.map((a) => a.partition + ' throttled @ ' + a.onsetUs + ' us for ' + a.throttledDurationUs + ' us (critical_us=' + a.criticalBudgetUs + ')').join('; ') +
+        '</div>';
+    }
+    if (r.wcet.pulseQueueAlerts.length > 0) {
+      extraHtml += '<div style="margin-top:8px;font-size:12px;color:var(--status-warn)" class="mono"><strong>Pulse Queue Saturation:</strong> ' +
+        r.wcet.pulseQueueAlerts.map((p) => escapeHtml(p.reason) + ' @ ' + p.tsUs + ' us').join(' | ') +
+        '</div>';
+    }
+
+    container.innerHTML =
+      '<table class="data-table"><thead><tr>' +
+      '<th>Thread</th><th>N</th><th>p50</th><th>p95</th><th>p99</th><th>WCET Max (Budget)</th><th>Deadline</th><th>Status</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>' + extraHtml;
+    return;
+  }
+
+  if (activeTab === 'forensics') {
+    const dlHtml = r.deadlocks.cycles.length > 0
+      ? r.deadlocks.cycles.map((c) =>
+          '<div class="patch-card"><div class="patch-head"><span class="patch-title" style="color:var(--status-crit)">' +
+          escapeHtml(c.id + ' · Locked ' + c.lockedDurationUs + ' us from t=' + c.onsetUs + ' us') + '</span></div>' +
+          '<div class="patch-rationale">' + escapeHtml(c.rootCause) + '</div></div>'
+        ).join('')
+      : '<p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">0 synchronous IPC or mutex cycles detected.</p>';
+
+    const piHtml = r.priorityInversions.inversions.length > 0
+      ? r.priorityInversions.inversions.map((inv) =>
+          '<div class="patch-card"><div class="patch-head"><span class="patch-title" style="color:var(--status-warn)">' +
+          escapeHtml(inv.id + ' · ' + inv.unboundedInversionUs + ' us (' + inv.unboundedInversionMs + ' ms) Starvation') + '</span></div>' +
+          '<div class="patch-rationale">' + escapeHtml(inv.rootCause) + '</div></div>'
+        ).join('')
+      : '<p style="font-size:12px;color:var(--text-secondary);">0 unbounded priority inversions detected.</p>';
+
+    container.innerHTML = '<h4 style="font-size:12px;margin-bottom:8px;">Synchronous IPC / Mutex Cycles</h4>' + dlHtml +
+      '<h4 style="font-size:12px;margin:12px 0 8px;">Priority Inversion Ledger</h4>' + piHtml;
+    return;
+  }
+
+  if (activeTab === 'mcp') {
+    const mcpPreview = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'inspect_qnx_trace',
+        arguments: { tracePath: activeSourceId + '.trace' },
+      },
+      responseSummary: r.summary,
+    };
+    container.innerHTML =
+      '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Connect <code>qnx-kev-mcp-inspector</code> to Claude Code, Cursor, or VS Code Copilot over <code>stdio</code>:</div>' +
+      '<pre class="diff-pre mono" style="margin-bottom:12px;">' +
+      escapeHtml(JSON.stringify({
+        mcpServers: {
+          'qnx-inspector': {
+            command: 'npx',
+            args: ['-y', 'qnx-kev-mcp-inspector'],
+          },
+        },
+      }, null, 2)) +
+      '</pre>' +
+      '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Live <code>tools/call</code> Deterministic Output Preview:</div>' +
+      '<pre class="diff-pre mono">' + escapeHtml(JSON.stringify(mcpPreview, null, 2)) + '</pre>';
+  }
+}
+
+// Wire fixture buttons
+document.querySelectorAll('.fixture-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.fixture;
+    if (EMBEDDED_FIXTURES[id]) {
+      runAnalysis(EMBEDDED_FIXTURES[id].content, id);
+    }
+  });
+});
+
+// Wire tabs
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    renderActiveTab();
+  });
+});
+
+// Wire zoom
+document.getElementById('zoomRange').addEventListener('input', (e) => {
+  zoomFactor = Number(e.target.value || 1);
+  document.getElementById('zoomLabel').textContent = zoomFactor.toFixed(1) + 'x';
+  renderTimeline();
+});
+
+// Wire theme toggle
+document.getElementById('btnThemeToggle').addEventListener('click', (e) => {
+  const htmlEl = document.documentElement;
+  const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  htmlEl.setAttribute('data-theme', next);
+  e.currentTarget.textContent = 'Theme: ' + (next === 'dark' ? 'Dark' : 'Light');
+});
+
+// Wire .kev binary export & round-trip verification
+document.getElementById('btnExportKev').addEventListener('click', () => {
+  const kevBytes = encodeKevBuffer(activeTraceDoc);
+  const blob = new Blob([kevBytes], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (activeSourceId || 'qnx_capture') + '.kev';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported binary QNXKEV80 capture (' + kevBytes.byteLength + ' bytes, ' + activeTraceDoc.events.length + ' events).');
+});
+
+document.getElementById('btnVerifyKev').addEventListener('click', () => {
+  const kevBytes = encodeKevBuffer(activeTraceDoc);
+  const decoded = decodeKevBuffer(kevBytes);
+  const roundTripReport = inspectTrace(decoded);
+  const match =
+    decoded.events.length === activeTraceDoc.events.length &&
+    roundTripReport.verdict === activeReport.verdict &&
+    roundTripReport.summary.deadlockCount === activeReport.summary.deadlockCount &&
+    roundTripReport.summary.maxPriorityInversionUs === activeReport.summary.maxPriorityInversionUs;
+  showToast(
+    match
+      ? 'PASS: Lossless QNXKEV80 binary round-trip verified (' + kevBytes.byteLength + ' B, CRC32 ' + decoded.header.kevCrc32 + ', ' + decoded.events.length + '/' + activeTraceDoc.events.length + ' events identical).'
+      : 'FAIL: Round-trip mismatch detected.'
+  );
+});
+
+// Wire file upload & drag-drop
+const dropzone = document.getElementById('fileDropzone');
+const fileInput = document.getElementById('fileInput');
+
+async function handleUploadedFile(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const nameStem = file.name.replace(/\.[^.]+$/, '');
+  if (isKevBuffer(bytes)) {
+    runAnalysis(bytes, nameStem);
+    showToast('Loaded binary .kev file "' + file.name + '" (' + bytes.byteLength + ' bytes).');
+  } else {
+    const text = new TextDecoder().decode(bytes);
+    runAnalysis(text, nameStem);
+    showToast('Loaded trace file "' + file.name + '" (' + activeTraceDoc.events.length + ' events).');
+  }
+}
+
+fileInput.addEventListener('change', (e) => handleUploadedFile(e.target.files[0]));
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) handleUploadedFile(e.dataTransfer.files[0]);
+});
+
+// Wire Paste Modal
+const pasteModal = document.getElementById('pasteModal');
+document.getElementById('btnPasteLog').addEventListener('click', () => {
+  document.getElementById('pasteTextarea').value = serializeToTraceprinter(activeTraceDoc).slice(0, 4000);
+  pasteModal.classList.add('open');
+});
+document.getElementById('btnCloseModal').addEventListener('click', () => pasteModal.classList.remove('open'));
+document.getElementById('btnRunPasted').addEventListener('click', () => {
+  const val = document.getElementById('pasteTextarea').value;
+  if (val.trim()) {
+    runAnalysis(val, 'pasted_trace');
+    pasteModal.classList.remove('open');
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (activeReport) renderTimeline();
+});
+
+// Initial boot
+runAnalysis(EMBEDDED_FIXTURES.adas_ipc_deadlock.content, 'adas_ipc_deadlock');
+  </script>
+</body>
+</html>

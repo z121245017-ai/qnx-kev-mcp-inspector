@@ -1,0 +1,131 @@
+# TITLE: 1ms Industrial EtherCAT DC IST p99 Jitter & APS Partition Exhaustion (QNX SDP 8.0)
+TRACEPRINTER version 8.00
+HEADER_BEGIN
+TRACE_SYSNAME::QNX
+TRACE_RELEASE::8.0.0
+TRACE_VER_MAJOR::8
+TRACE_VER_MINOR::0
+TRACE_MACHINE::x86_64
+TRACE_CYCLES_PER_SEC::1000000000
+TRACE_CPU_COUNT::2
+TRACE_DATE::2026-11-29T01:10:00Z
+HEADER_END
+t:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:1 name:Fieldbus_RT budget_pct:15 critical_us:0 window_ms:100
+t:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:2 name:Enterprise_OPC budget_pct:85 critical_us:0 window_ms:100
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:6100 name:ethercat_master
+t:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:6200 name:opcua_xml_gateway
+t:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:6300 name:drive_pulse_hub
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:6100 tid:2 prio:61 policy:SCHED_FIFO name:ethercat_dc_ist partition:Fieldbus_RT
+t:0x00000000 CPU:01 THREAD  :THCREATE         pid:6200 tid:1 prio:28 policy:SCHED_RR name:opcua_burst_worker partition:Enterprise_OPC
+t:0x00000000 CPU:01 THREAD  :THCREATE         pid:6300 tid:1 prio:25 policy:SCHED_FIFO name:telemetry_pulse_rx partition:Enterprise_OPC
+t:0x00000000 CPU:00 USER    :DEADLINE_SPEC    pid:6100 tid:2 irq:42 period_us:1000 deadline_us:200 wcet_budget_us:110
+t:0x0000c350 CPU:01 KER_EXIT:CHANNEL_CREATE/35 pid:6300 tid:1 prio:25 chid:3 flags:0x0040(_NTO_CHF_PRIVATE)
+t:0x00013880 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00013880 CPU:01 THREAD  :THRECEIVE        pid:6300 tid:1 prio:25 chid:3
+t:0x000f4240 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x000f4a10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x000f80c0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00109a00 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x001e8480 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x001e8c50 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x001ecad0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x001fefc8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x002dc6c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x002dce90 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x002e0928 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x002f1a98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x003d0900 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x003d10d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x003d5720 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x003e87d0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x004c4b40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x004c5310 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x004c9578 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x004db688 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x005b8d80 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x005b9550 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x005bdf88 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x005d0868 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x006acfc0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x006ad790 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x006b0e40 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x006c2398 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x007a1200 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x007a19d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x007a6bd8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x007ba458 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00895440 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00895c10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00899a90 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x008ab7b8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00989680 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00989e50 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x0098e4a0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x009a1168 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00a7d8c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00a7e090 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00a82eb0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00a96348 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00b71b00 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00b722d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00b75d68 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00b876a8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00c65d40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00c66510 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00c6a778 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00c7cc70 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00d59f80 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00d5a750 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00d5fd40 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00d73d90 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00e4e1c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00e4e990 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00e533c8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00e65ca8 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x00f42400 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x00f42bd0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x00f46a50 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x00f58b60 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x01036640 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x01036e10 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x0103cbd0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x010513f0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x0112a880 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x0112b050 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x0112f6a0 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x01141b98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x0121eac0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x0121f290 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x012234f8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x01235220 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x01312d00 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x013134d0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x01318ea8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x0132cb10 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x01406f40 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x01407710 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x0140c530 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x0141f5e0 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x014fb180 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x014fb950 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x01501af8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x01515f30 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x015815f0 CPU:00 THREAD  :THRUNNING        pid:6200 tid:1 prio:28
+t:0x0158d940 CPU:00 SYSTEM  :APS_BUDGET_EXHAUSTED pid:6100 tid:2 prio:61 partition:Fieldbus_RT budget_pct:15
+t:0x015aae00 CPU:01 KER_CALL:MSG_SEND_PULSE/17 pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:58 queue_limit:64
+t:0x015ca9d0 CPU:01 KER_CALL:MSG_SEND_PULSE/17 pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:64 queue_limit:64
+t:0x015d9430 CPU:01 COMM    :SND_PULSE_DIS    pid:6200 tid:1 prio:28 server_pid:6300 chid:3 code:5 queue_depth:64 queue_limit:64 errno:EAGAIN
+t:0x015ef3c0 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x015efb90 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x0162b898 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x01642f98 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x01650e40 CPU:00 THREAD  :THRUNNING        pid:6200 tid:1 prio:28
+t:0x016e3600 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x016e3dd0 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x01741db8 CPU:00 SYSTEM  :APS_WINDOW_REPLENISH pid:6100 tid:2 prio:61 partition:Fieldbus_RT
+t:0x01741db8 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x01762928 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61
+t:0x017d7840 CPU:00 INT_ENTR:0x0000002a       pid:6100 tid:2 prio:61 irq:42
+t:0x017d8010 CPU:00 THREAD  :THREADY          pid:6100 tid:2 prio:61
+t:0x017dc660 CPU:00 THREAD  :THRUNNING        pid:6100 tid:2 prio:61
+t:0x017ee770 CPU:00 THREAD  :THINTR           pid:6100 tid:2 prio:61

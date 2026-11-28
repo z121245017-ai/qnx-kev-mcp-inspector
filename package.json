@@ -1,0 +1,48 @@
+{
+  "name": "qnx-kev-mcp-inspector",
+  "version": "1.0.0",
+  "description": "Deterministic QNX Neutrino SDP 8.0 Kernel Trace (.kev / traceprinter) IPC Deadlock, Priority Inversion, WCET Auditor & MCP Server",
+  "type": "module",
+  "license": "MIT",
+  "author": "z121245017-ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/z121245017-ai/qnx-kev-mcp-inspector.git"
+  },
+  "homepage": "https://z121245017-ai.github.io/qnx-kev-mcp-inspector/",
+  "bin": {
+    "qnx-inspector": "./bin/qnx-inspector.mjs",
+    "qnx-kev-mcp": "./src/mcp-server.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./kev": "./src/kev-codec.mjs",
+    "./parser": "./src/parser.mjs",
+    "./mcp": "./src/mcp-server.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build:studio": "node scripts/build-studio.mjs",
+    "mcp": "node src/mcp-server.mjs",
+    "demo": "node bin/qnx-inspector.mjs analyze fixtures/adas_ipc_deadlock.trace"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "qnx",
+    "qnx-8.0",
+    "neutrino",
+    "rtos",
+    "tracelogger",
+    "traceprinter",
+    "kev",
+    "mcp",
+    "model-context-protocol",
+    "ipc",
+    "deadlock",
+    "priority-inversion",
+    "wcet",
+    "embedded"
+  ]
+}

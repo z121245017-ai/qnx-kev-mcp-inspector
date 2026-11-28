@@ -1,0 +1,72 @@
+# TITLE: ADAS 3-Node Synchronous MsgSend() Callback Deadlock (QNX SDP 8.0 aarch64le)
+TRACEPRINTER version 8.00
+HEADER_BEGIN
+TRACE_SYSNAME::QNX
+TRACE_RELEASE::8.0.0
+TRACE_VER_MAJOR::8
+TRACE_VER_MINOR::0
+TRACE_MACHINE::aarch64le
+TRACE_CYCLES_PER_SEC::1000000000
+TRACE_CPU_COUNT::2
+TRACE_DATE::2026-11-29T01:00:00Z
+HEADER_END
+t:0x00000000 CPU:00 SYSTEM  :APS_PARTITION    id:1 name:Safety_ADAS budget_pct:65 critical_us:5000 window_ms:100
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4101 name:adas_sensor_fusion
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4201 name:adas_path_planner
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:4301 name:brake_actuator_mgr
+t:0x00000000 CPU:01 PROCESS :PROCCREATE_NAME  pid:4401 name:canfd_diag_logger
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:4101 tid:1 prio:62 policy:SCHED_FIFO name:fusion_pipeline partition:Safety_ADAS
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:4201 tid:1 prio:60 policy:SCHED_FIFO name:trajectory_solver partition:Safety_ADAS
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:4301 tid:1 prio:64 policy:SCHED_FIFO name:ebrake_resmgr partition:Safety_ADAS
+t:0x00000000 CPU:01 THREAD  :THCREATE         pid:4401 tid:1 prio:22 policy:SCHED_RR name:diag_heartbeat
+t:0x0000c350 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4101 tid:1 prio:62 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)
+t:0x0000ea60 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4201 tid:1 prio:60 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)
+t:0x00011170 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:4301 tid:1 prio:64 chid:1 flags:0x000a(_NTO_CHF_UNBLOCK|_NTO_CHF_DISCONNECT)
+t:0x00013880 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1
+t:0x00014c08 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4201 tid:1 prio:60 coid:0x40000002 server_pid:4301 chid:1
+t:0x00015f90 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:4301 tid:1 prio:64 coid:0x40000003 server_pid:4101 chid:1
+t:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:4201 tid:1 prio:60 chid:1
+t:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:4301 tid:1 prio:64 chid:1
+t:0x000186a0 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22
+t:0x0004e200 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22
+t:0x00030d40 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62
+t:0x00033c20 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62
+t:0x0005cc60 CPU:00 KER_CALL:MSG_SENDV/11     pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1 msg_type:0x0101
+t:0x0005cc60 CPU:00 THREAD  :THREPLY          pid:4101 tid:1 prio:62 server_pid:4201 server_tid:1 chid:1 coid:0x40000001
+t:0x0005d430 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62
+t:0x0005e3d0 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62
+t:0x0005e3d0 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4201 tid:1 prio:62 chid:1 client_pid:4101 client_tid:1 rcvid:0x0011
+t:0x00083d60 CPU:00 KER_CALL:MSG_SENDV/11     pid:4201 tid:1 prio:62 coid:0x40000002 server_pid:4301 chid:1 msg_type:0x0201
+t:0x00083d60 CPU:00 THREAD  :THREPLY          pid:4201 tid:1 prio:62 server_pid:4301 server_tid:1 chid:1 coid:0x40000002
+t:0x00084530 CPU:00 THREAD  :THREADY          pid:4301 tid:1 prio:64
+t:0x000850e8 CPU:00 THREAD  :THRUNNING        pid:4301 tid:1 prio:64
+t:0x000850e8 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4301 tid:1 prio:64 chid:1 client_pid:4201 client_tid:1 rcvid:0x0021
+t:0x000a6040 CPU:00 KER_CALL:MSG_REPLYV/15    pid:4301 tid:1 prio:64 rcvid:0x0021 target_pid:4201 target_tid:1 chid:1
+t:0x000a6040 CPU:00 THREAD  :THRECEIVE        pid:4301 tid:1 prio:64 chid:1
+t:0x000a6810 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62
+t:0x000a77b0 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62
+t:0x000b98c0 CPU:00 KER_CALL:MSG_REPLYV/15    pid:4201 tid:1 prio:62 rcvid:0x0011 target_pid:4101 target_tid:1 chid:1
+t:0x000b98c0 CPU:00 THREAD  :THRECEIVE        pid:4201 tid:1 prio:60 chid:1
+t:0x000ba090 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62
+t:0x000bb030 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62
+t:0x000d9490 CPU:00 THREAD  :THRECEIVE        pid:4101 tid:1 prio:62 chid:1
+t:0x001e8480 CPU:00 THREAD  :THREADY          pid:4101 tid:1 prio:62
+t:0x001eab90 CPU:00 THREAD  :THRUNNING        pid:4101 tid:1 prio:62
+t:0x00200b20 CPU:00 KER_CALL:MSG_SENDV/11     pid:4101 tid:1 prio:62 coid:0x40000001 server_pid:4201 chid:1 msg_type:0x0102
+t:0x00200b20 CPU:00 THREAD  :THREPLY          pid:4101 tid:1 prio:62 server_pid:4201 server_tid:1 chid:1 coid:0x40000001
+t:0x002012f0 CPU:00 THREAD  :THREADY          pid:4201 tid:1 prio:62
+t:0x00202290 CPU:00 THREAD  :THRUNNING        pid:4201 tid:1 prio:62
+t:0x00202290 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4201 tid:1 prio:62 chid:1 client_pid:4101 client_tid:1 rcvid:0x0012
+t:0x00222e00 CPU:00 KER_CALL:MSG_SENDV/11     pid:4201 tid:1 prio:62 coid:0x40000002 server_pid:4301 chid:1 msg_type:0x0305
+t:0x00222e00 CPU:00 THREAD  :THREPLY          pid:4201 tid:1 prio:62 server_pid:4301 server_tid:1 chid:1 coid:0x40000002
+t:0x002235d0 CPU:00 THREAD  :THREADY          pid:4301 tid:1 prio:64
+t:0x00224570 CPU:00 THREAD  :THRUNNING        pid:4301 tid:1 prio:64
+t:0x00224570 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:4301 tid:1 prio:64 chid:1 client_pid:4201 client_tid:1 rcvid:0x0022
+t:0x00256250 CPU:00 KER_CALL:MSG_SENDV/11     pid:4301 tid:1 prio:64 coid:0x40000003 server_pid:4101 chid:1 msg_type:0x01ff
+t:0x00256250 CPU:00 THREAD  :THSEND           pid:4301 tid:1 prio:64 server_pid:4101 server_tid:1 chid:1 coid:0x40000003
+t:0x003d0900 CPU:01 THREAD  :THREADY          pid:4401 tid:1 prio:22
+t:0x003d2840 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22
+t:0x004100a0 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22
+t:0x007704c0 CPU:01 THREAD  :THREADY          pid:4401 tid:1 prio:22
+t:0x00771c30 CPU:01 THREAD  :THRUNNING        pid:4401 tid:1 prio:22
+t:0x007a1200 CPU:01 THREAD  :THNANOSLEEP      pid:4401 tid:1 prio:22

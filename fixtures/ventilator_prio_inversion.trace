@@ -1,0 +1,41 @@
+# TITLE: ICU Ventilator 14.2 ms Unbounded Priority Inversion via _NTO_CHF_FIXED_PRIORITY (QNX SDP 8.0)
+TRACEPRINTER version 8.00
+HEADER_BEGIN
+TRACE_SYSNAME::QNX
+TRACE_RELEASE::8.0.0
+TRACE_VER_MAJOR::8
+TRACE_VER_MINOR::0
+TRACE_MACHINE::aarch64le
+TRACE_CYCLES_PER_SEC::1000000000
+TRACE_CPU_COUNT::1
+TRACE_DATE::2026-11-29T01:05:00Z
+HEADER_END
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5101 name:vent_pcontrol_rt
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5201 name:flow_sensor_resmgr
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME  pid:5301 name:hl7_telemetry_agent
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:5101 tid:1 prio:63 policy:SCHED_FIFO name:airway_pid_loop
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:5201 tid:1 prio:18 policy:SCHED_FIFO name:spi_flow_worker
+t:0x00000000 CPU:00 THREAD  :THCREATE         pid:5301 tid:2 prio:35 policy:SCHED_RR name:hl7_batch_compress
+t:0x00000000 CPU:00 USER    :DEADLINE_SPEC    pid:5101 tid:1 period_us:10000 deadline_us:5000 wcet_budget_us:800
+t:0x0000c350 CPU:00 KER_EXIT:CHANNEL_CREATE/35 pid:5201 tid:1 prio:18 chid:2 flags:0x0001(_NTO_CHF_FIXED_PRIORITY)
+t:0x000124f8 CPU:00 KER_EXIT:CONNECT_ATTACH/37 pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2
+t:0x000186a0 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2
+t:0x000186a0 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35
+t:0x000186a0 CPU:00 THREAD  :THNANOSLEEP      pid:5101 tid:1 prio:63
+t:0x0007a120 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63
+t:0x0007c060 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63
+t:0x0009eb10 CPU:00 KER_CALL:MSG_SENDV/11     pid:5101 tid:1 prio:63 coid:0x40000005 server_pid:5201 chid:2 msg_type:0x0410
+t:0x0009eb10 CPU:00 THREAD  :THREPLY          pid:5101 tid:1 prio:63 server_pid:5201 server_tid:1 chid:2 coid:0x40000005
+t:0x0009eb10 CPU:00 THREAD  :THREADY          pid:5201 tid:1 prio:18
+t:0x0009fab0 CPU:00 THREAD  :THRUNNING        pid:5201 tid:1 prio:18
+t:0x0009fab0 CPU:00 KER_EXIT:MSG_RECEIVEV/14  pid:5201 tid:1 prio:18 chid:2 client_pid:5101 client_tid:1 rcvid:0x0031
+t:0x000dbba0 CPU:00 THREAD  :THREADY          pid:5301 tid:2 prio:35
+t:0x000dbba0 CPU:00 THREAD  :THREADY          pid:5201 tid:1 prio:18
+t:0x000dbba0 CPU:00 THREAD  :THRUNNING        pid:5301 tid:2 prio:35
+t:0x00e66860 CPU:00 THREAD  :THNANOSLEEP      pid:5301 tid:2 prio:35
+t:0x00e66860 CPU:00 THREAD  :THRUNNING        pid:5201 tid:1 prio:18
+t:0x00ea38f0 CPU:00 KER_CALL:MSG_REPLYV/15    pid:5201 tid:1 prio:18 rcvid:0x0031 target_pid:5101 target_tid:1 chid:2
+t:0x00ea38f0 CPU:00 THREAD  :THRECEIVE        pid:5201 tid:1 prio:18 chid:2
+t:0x00ea38f0 CPU:00 THREAD  :THREADY          pid:5101 tid:1 prio:63
+t:0x00ea4890 CPU:00 THREAD  :THRUNNING        pid:5101 tid:1 prio:63
+t:0x00ee0980 CPU:00 THREAD  :THNANOSLEEP      pid:5101 tid:1 prio:63
