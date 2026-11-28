@@ -103,11 +103,27 @@ node bin/qnx-inspector.mjs kev-decode /tmp/adas.kev --to traceprinter | head -n 
 }
 ```
 
-### Exposed MCP Tools
-- `inspect_qnx_trace` — Complete diagnostic report, flame breakdown, and QNX SDP 8.0 C patches.
-- `detect_ipc_deadlocks` — Minimal Tarjan/Johnson Wait-For cycles and `MsgDeliverEvent` pulse patches.
-- `audit_priority_inversions` — Microsecond preemption windows and `_NTO_CHF_FIXED_PRIORITY` / mutex PI audit.
-- `audit_wcet_deadlines` — Per-thread/IST `p50`/`p95`/`p99`/`max` dispatch latency, WCET budget, APS, and pulse queue audit.
+### Docker (Zero-Network Alpine Image / Glama Ready)
+
+```json
+{
+  "mcpServers": {
+    "qnx-kev-inspector": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "qnx-kev-mcp-inspector"]
+    }
+  }
+}
+```
+
+### Exposed MCP Tools, Prompts & Resources
+- **Tools** (`readOnlyHint: true`, strict JSON Schemas):
+  - `inspect_qnx_trace` — Complete diagnostic report, flame breakdown, and QNX SDP 8.0 C patches.
+  - `detect_ipc_deadlocks` — Minimal Tarjan/Johnson Wait-For cycles and `MsgDeliverEvent` pulse patches.
+  - `audit_priority_inversions` — Microsecond preemption windows and `_NTO_CHF_FIXED_PRIORITY` / mutex PI audit.
+  - `audit_wcet_deadlines` — Per-thread/IST `p50`/`p95`/`p99`/`max` dispatch latency, WCET budget, APS, and pulse queue audit.
+- **Prompts**: `diagnose-qnx-deadlock-and-inversion`, `audit-qnx-hard-rt-wcet`
+- **Resources**: `qnx://reference/neutrino-constants` plus all 4 embedded QNX 8.0 trace fixtures (`qnx://fixtures/{fixtureName}`).
 
 ---
 

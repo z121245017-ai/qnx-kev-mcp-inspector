@@ -341,7 +341,7 @@ test('18. Timeline swimlanes reconstruct multi-CPU utilization and per-thread fl
 
 // --- 8. MCP Server Protocol & Tools (Direct + Stdio + HTTP) ---
 
-test('19. MCP initialize negotiates protocol version and exposes server capabilities', async () => {
+test('19. MCP initialize negotiates protocol version, capabilities, and multi-line instructions', async () => {
   const resp = await handleMcpRpcRequest({
     jsonrpc: '2.0',
     id: 1,
@@ -351,6 +351,10 @@ test('19. MCP initialize negotiates protocol version and exposes server capabili
   assert.equal(resp.id, 1);
   assert.equal(resp.result.protocolVersion, '2024-11-05');
   assert.equal(resp.result.serverInfo.name, 'qnx-kev-mcp-inspector');
+  assert.deepEqual(resp.result.capabilities, { tools: {}, prompts: {}, resources: {} });
+  assert.equal(typeof resp.result.instructions, 'string');
+  assert.ok(resp.result.instructions.includes('inspect_qnx_trace'));
+  assert.ok(resp.result.instructions.includes('\n'));
 });
 
 test('20. MCP notifications return null (no response frame) and ping returns empty object', async () => {
@@ -361,7 +365,7 @@ test('20. MCP notifications return null (no response frame) and ping returns emp
   assert.deepEqual(pong.result, {});
 });
 
-test('21. MCP tools/list exposes all 4 required QNX diagnostic tools with JSON schemas', async () => {
+test('21. MCP tools/list exposes all 4 required QNX diagnostic tools with strict schemas and read-only annotations', async () => {
   const resp = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
   const names = resp.result.tools.map((t) => t.name);
   assert.deepEqual(names, [
@@ -371,6 +375,13 @@ test('21. MCP tools/list exposes all 4 required QNX diagnostic tools with JSON s
     'audit_wcet_deadlines',
   ]);
   assert.equal(MCP_TOOLS.length, 4);
+  for (const tool of resp.result.tools) {
+    assert.equal(tool.inputSchema.additionalProperties, false);
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.destructiveHint, false);
+    assert.equal(tool.annotations.idempotentHint, true);
+    assert.equal(tool.annotations.openWorldHint, false);
+  }
 });
 
 test('22. MCP tools/call inspect_qnx_trace succeeds with fixture shorthand name', async () => {
@@ -570,3 +581,76 @@ test('30. Visual Studio docs/index.html is 100% self-contained with zero externa
   const externalRefs = html.match(/(?:src|href)\s*=\s*["']https?:\/\/[^"']+["']/gi) || [];
   assert.deepEqual(externalRefs, []);
 });
+
+test('31. MCP prompts/list and prompts/get expose guided QNX 8.0 diagnostic workflows', async () => {
+  const listResp = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 31, method: 'prompts/list' });
+  assert.ok(listResp.result.prompts.some((p) => p.name === 'diagnose-qnx-deadlock-and-inversion'));
+
+  const getResp = await handleMcpRpcRequest({
+    jsonrpc: '2.0',
+    id: 32,
+    method: 'prompts/get',
+    params: {
+      name: 'diagnose-qnx-deadlock-and-inversion',
+      arguments: { traceTarget: 'ventilator_prio_inversion' },
+    },
+  });
+  assert.equal(getResp.result.messages.length, 1);
+  assert.match(getResp.result.messages[0].content.text, /ventilator_prio_inversion/);
+
+  const unknownPrompt = await handleMcpRpcRequest({
+    jsonrpc: '2.0',
+    id: 33,
+    method: 'prompts/get',
+    params: { name: 'does-not-exist' },
+  });
+  assert.equal(unknownPrompt.error.code, -32602);
+});
+
+test('32. MCP resources/list, resources/templates/list, and resources/read expose QNX constants and trace fixtures', async () => {
+  const listResp = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 34, method: 'resources/list' });
+  assert.ok(listResp.result.resources.length >= 5);
+
+  const tplResp = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 35, method: 'resources/templates/list' });
+  assert.equal(tplResp.result.resourceTemplates.length, 1);
+
+  const constRead = await handleMcpRpcRequest({
+    jsonrpc: '2.0',
+    id: 36,
+    method: 'resources/read',
+    params: { uri: 'qnx://reference/neutrino-constants' },
+  });
+  const constJson = JSON.parse(constRead.result.contents[0].text);
+  assert.equal(constJson.channelFlags._NTO_CHF_FIXED_PRIORITY, 1);
+
+  const traceRead = await handleMcpRpcRequest({
+    jsonrpc: '2.0',
+    id: 37,
+    method: 'resources/read',
+    params: { uri: 'qnx://fixtures/adas_ipc_deadlock' },
+  });
+  assert.match(traceRead.result.contents[0].text, /adas_sensor_fusion/);
+
+  const missingRead = await handleMcpRpcRequest({
+    jsonrpc: '2.0',
+    id: 38,
+    method: 'resources/read',
+    params: { uri: 'qnx://fixtures/nonexistent_capture' },
+  });
+  assert.equal(missingRead.error.code, -32602);
+});
+
+test('33. Glama container metadata (Dockerfile, .dockerignore, glama.json) is valid and zero-network ready', () => {
+  const glama = JSON.parse(fs.readFileSync(path.join(ROOT, 'glama.json'), 'utf8'));
+  assert.equal(glama.$schema, 'https://glama.ai/mcp/schemas/server.json');
+  assert.deepEqual(glama.maintainers, ['z121245017-ai']);
+
+  const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
+  assert.match(dockerfile, /^FROM node:22-alpine/m);
+  assert.match(dockerfile, /USER node/);
+  assert.match(dockerfile, /ENTRYPOINT \["node", "src\/mcp-server\.mjs"\]/);
+
+  const dockerignore = fs.readFileSync(path.join(ROOT, '.dockerignore'), 'utf8');
+  assert.match(dockerignore, /docs\/demo\.mp4/);
+});
+

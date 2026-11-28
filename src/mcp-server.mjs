@@ -24,7 +24,11 @@ import {
   auditPriorityInversions,
   auditWcetAndLatency,
   generateRemediationPatches,
+  QNX_THREAD_STATES,
+  QNX_CHANNEL_FLAGS,
+  QNX_PULSE_CODES,
 } from './index.mjs';
+import { QNX_SCHED_POLICIES, QNX_TRACE_CLASSES, KEV_EVENT_TYPES } from './qnx-constants.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -35,7 +39,23 @@ export const MCP_SERVER_INFO = Object.freeze({
   version: '1.0.0',
 });
 
-const SUPPORTED_PROTOCOL_VERSIONS = ['2025-03-26', '2024-11-05'];
+export const MCP_INSTRUCTIONS = [
+  'QNX Neutrino SDP 8.0 Kernel Trace (.kev / traceprinter / qnx-trace-v1 JSON) deterministic diagnostic MCP server.',
+  'How to analyze a QNX trace:',
+  '1. Pass traceContent (raw traceprinter log or JSON), tracePath (local file path or built-in fixture name: adas_ipc_deadlock, ventilator_prio_inversion, industrial_ethercat_jitter, healthy_baseline), or kevBase64 (base64-encoded QNXKEV80 binary .kev capture).',
+  '2. Call inspect_qnx_trace for a complete report combining IPC/mutex deadlock cycles, unbounded priority inversions, hard-RT p50/p95/p99 WCET & IST latency, and ready-to-apply QNX SDP 8.0 C remediation diffs.',
+  '3. Call detect_ipc_deadlocks, audit_priority_inversions, or audit_wcet_deadlines for targeted subsystem checks.',
+  '4. Read qnx://reference/neutrino-constants or qnx://fixtures/<name> via resources/read to inspect authentic <sys/states.h> / <sys/neutrino.h> bitmasks and sample traces.',
+].join('\n');
+
+const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+const READ_ONLY_TOOL_ANNOTATIONS = Object.freeze({
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+});
 
 const TRACE_INPUT_SCHEMA_PROPERTIES = {
   traceContent: {
@@ -58,6 +78,10 @@ export const MCP_TOOLS = Object.freeze([
     name: 'inspect_qnx_trace',
     description:
       'Run all 4 deterministic QNX SDP 8.0 analyzers (IPC deadlock cycles, unbounded priority inversions, hard-RT WCET/IST p99 deadlines, and C remediation patches) on a traceprinter log, JSON trace, or binary .kev capture.',
+    annotations: {
+      title: 'Inspect QNX 8.0 Kernel Trace (Full Suite)',
+      ...READ_ONLY_TOOL_ANNOTATIONS,
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -67,23 +91,33 @@ export const MCP_TOOLS = Object.freeze([
           description: 'Minimum QNX real-time priority treated as high-priority waiter (default: 50).',
         },
       },
+      additionalProperties: false,
     },
   },
   {
     name: 'detect_ipc_deadlocks',
     description:
       'Reconstruct the live QNX Neutrino (pid, tid) -> chid -> owner_pid Wait-For Graph across STATE_SEND, STATE_REPLY, and STATE_MUTEX, extracting minimal Tarjan/Johnson deadlock cycles and MsgDeliverEvent/SIGEV_PULSE fixes.',
+    annotations: {
+      title: 'Detect QNX Synchronous IPC & Mutex Deadlocks',
+      ...READ_ONLY_TOOL_ANNOTATIONS,
+    },
     inputSchema: {
       type: 'object',
       properties: {
         ...TRACE_INPUT_SCHEMA_PROPERTIES,
       },
+      additionalProperties: false,
     },
   },
   {
     name: 'audit_priority_inversions',
     description:
       'Detect unbounded priority inversions where high-priority SCHED_FIFO threads block in STATE_REPLY or STATE_MUTEX while medium-priority threads preempt unboosted servers (_NTO_CHF_FIXED_PRIORITY or missing PTHREAD_PRIO_INHERIT).',
+    annotations: {
+      title: 'Audit QNX Priority Inversions & Channel Flags',
+      ...READ_ONLY_TOOL_ANNOTATIONS,
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -93,20 +127,134 @@ export const MCP_TOOLS = Object.freeze([
           description: 'Minimum QNX priority threshold for high-priority RT threads (default: 50).',
         },
       },
+      additionalProperties: false,
     },
   },
   {
     name: 'audit_wcet_deadlines',
     description:
       'Compute p50/p95/p99/max READY->RUNNING scheduling latency, Interrupt Service Thread (IST) response times, handler WCET overruns, APS partition budget starvation, and QNX pulse queue saturation.',
+    annotations: {
+      title: 'Audit QNX Hard-RT WCET, IST Latency & APS Budgets',
+      ...READ_ONLY_TOOL_ANNOTATIONS,
+    },
     inputSchema: {
       type: 'object',
       properties: {
         ...TRACE_INPUT_SCHEMA_PROPERTIES,
       },
+      additionalProperties: false,
     },
   },
 ]);
+
+export const MCP_PROMPTS = Object.freeze([
+  {
+    name: 'diagnose-qnx-deadlock-and-inversion',
+    description:
+      'Guided workflow to inspect a QNX SDP 8.0 .kev or traceprinter capture for STATE_SEND/STATE_REPLY callback deadlocks and _NTO_CHF_FIXED_PRIORITY priority inversions, producing C patches.',
+    arguments: [
+      {
+        name: 'traceTarget',
+        description:
+          'Fixture name (e.g. adas_ipc_deadlock, ventilator_prio_inversion) or path/inline QNX traceprinter log.',
+        required: false,
+      },
+    ],
+  },
+  {
+    name: 'audit-qnx-hard-rt-wcet',
+    description:
+      'Audit Interrupt Service Thread (IST) dispatch p99 latency, handler WCET overruns, APS partition starvation, and pulse queue drops on a QNX 8.0 capture.',
+    arguments: [
+      {
+        name: 'traceTarget',
+        description: 'Fixture name (e.g. industrial_ethercat_jitter) or path to a QNX trace file.',
+        required: false,
+      },
+    ],
+  },
+]);
+
+export const MCP_RESOURCES = Object.freeze([
+  {
+    uri: 'qnx://reference/neutrino-constants',
+    name: 'QNX Neutrino SDP 8.0 Kernel States, Channel Flags & Trace Constants',
+    description:
+      'Reference JSON mapping <sys/states.h> thread states, <sys/neutrino.h> ChannelCreate flags (_NTO_CHF_FIXED_PRIORITY), pulse codes, scheduling policies, and KEV event IDs.',
+    mimeType: 'application/json',
+  },
+  {
+    uri: 'qnx://fixtures/adas_ipc_deadlock',
+    name: 'Sample Trace: 3-Node ADAS Synchronous MsgSend Callback Deadlock',
+    description: 'QNX 8.0 traceprinter capture demonstrating SensorFusion -> PathPlanner -> BrakeActuator IPC cycle.',
+    mimeType: 'text/plain',
+  },
+  {
+    uri: 'qnx://fixtures/ventilator_prio_inversion',
+    name: 'Sample Trace: ICU Ventilator 14.2ms Unbounded Priority Inversion',
+    description:
+      'QNX 8.0 traceprinter capture where _NTO_CHF_FIXED_PRIORITY (0x0001) disables priority inheritance on a SPI sensor resource manager.',
+    mimeType: 'text/plain',
+  },
+  {
+    uri: 'qnx://fixtures/industrial_ethercat_jitter',
+    name: 'Sample Trace: Industrial EtherCAT 1ms Cyclic IST Jitter & APS Starvation',
+    description:
+      'QNX 8.0 traceprinter capture showing p99 dispatch breach, WCET overrun, Fieldbus_RT APS exhaustion, and SND_PULSE_DIS.',
+    mimeType: 'text/plain',
+  },
+  {
+    uri: 'qnx://fixtures/healthy_baseline',
+    name: 'Sample Trace: Healthy Dual-Core QNX 8.0 Baseline',
+    description: 'Remediated QNX 8.0 reference trace with dynamic priority inheritance boost and 100% RT deadlines met.',
+    mimeType: 'text/plain',
+  },
+]);
+
+export const MCP_RESOURCE_TEMPLATES = Object.freeze([
+  {
+    uriTemplate: 'qnx://fixtures/{fixtureName}',
+    name: 'Built-in QNX SDP 8.0 Trace Fixture by Name',
+    description:
+      'Read any built-in QNX 8.0 traceprinter fixture (adas_ipc_deadlock, ventilator_prio_inversion, industrial_ethercat_jitter, healthy_baseline).',
+    mimeType: 'text/plain',
+  },
+]);
+
+function readMcpResourceUri(uri) {
+  if (uri === 'qnx://reference/neutrino-constants') {
+    return {
+      uri,
+      mimeType: 'application/json',
+      text: JSON.stringify(
+        {
+          threadStates: QNX_THREAD_STATES,
+          channelFlags: QNX_CHANNEL_FLAGS,
+          pulseCodes: QNX_PULSE_CODES,
+          schedPolicies: QNX_SCHED_POLICIES,
+          traceClasses: QNX_TRACE_CLASSES,
+          kevEventTypes: KEV_EVENT_TYPES,
+        },
+        null,
+        2
+      ),
+    };
+  }
+  const fixtureMatch = typeof uri === 'string' ? uri.match(/^qnx:\/\/fixtures\/([a-z0-9_-]+)$/i) : null;
+  if (fixtureMatch) {
+    const fixtureName = fixtureMatch[1];
+    const candidate = path.join(FIXTURES_DIR, `${fixtureName}.trace`);
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return {
+        uri,
+        mimeType: 'text/plain',
+        text: fs.readFileSync(candidate, 'utf8'),
+      };
+    }
+  }
+  return null;
+}
 
 function resolveTraceInput(args = {}) {
   if (args.kevBase64 && typeof args.kevBase64 === 'string') {
@@ -175,14 +323,17 @@ export async function handleMcpRpcRequest(message) {
         result: {
           protocolVersion: negotiated,
           capabilities: {
-            tools: { listChanged: false },
+            tools: {},
+            prompts: {},
+            resources: {},
           },
           serverInfo: MCP_SERVER_INFO,
+          instructions: MCP_INSTRUCTIONS,
         },
       };
     }
 
-    if (method === 'ping') {
+    if (method === 'ping' || method === 'logging/setLevel') {
       return { jsonrpc: '2.0', id, result: {} };
     }
 
@@ -192,6 +343,85 @@ export async function handleMcpRpcRequest(message) {
         id,
         result: {
           tools: MCP_TOOLS,
+        },
+      };
+    }
+
+    if (method === 'prompts/list') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          prompts: MCP_PROMPTS,
+        },
+      };
+    }
+
+    if (method === 'prompts/get') {
+      const promptName = params?.name;
+      const found = MCP_PROMPTS.find((p) => p.name === promptName);
+      if (!found) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: `Unknown MCP prompt: "${promptName}"` },
+        };
+      }
+      const target = params?.arguments?.traceTarget || 'adas_ipc_deadlock';
+      const promptText =
+        promptName === 'audit-qnx-hard-rt-wcet'
+          ? `Run audit_wcet_deadlines on QNX SDP 8.0 trace "${target}", summarize p50/p95/p99 READY->RUNNING dispatch latency, IST response jitter, APS partition budget exhaustion, and provide the exact SchedCtl / pulse remediation diff.`
+          : `Run inspect_qnx_trace on QNX SDP 8.0 trace "${target}", verify whether any STATE_SEND/STATE_REPLY Wait-For deadlock cycles or _NTO_CHF_FIXED_PRIORITY priority inversions exist, and explain the generated SIGEV_PULSE / ChannelCreate C patches.`;
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          description: found.description,
+          messages: [
+            {
+              role: 'user',
+              content: { type: 'text', text: promptText },
+            },
+          ],
+        },
+      };
+    }
+
+    if (method === 'resources/list') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          resources: MCP_RESOURCES,
+        },
+      };
+    }
+
+    if (method === 'resources/templates/list') {
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          resourceTemplates: MCP_RESOURCE_TEMPLATES,
+        },
+      };
+    }
+
+    if (method === 'resources/read') {
+      const uri = params?.uri;
+      const contentEntry = readMcpResourceUri(uri);
+      if (!contentEntry) {
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: `Unknown MCP resource URI: "${uri}"` },
+        };
+      }
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          contents: [contentEntry],
         },
       };
     }

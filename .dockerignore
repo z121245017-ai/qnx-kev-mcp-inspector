@@ -1,0 +1,5 @@
+.git
+node_modules
+docs/demo.mp4
+.DS_Store
+tests
